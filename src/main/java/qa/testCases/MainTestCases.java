@@ -23,28 +23,52 @@ public class MainTestCases  extends BaseTest{
 
     Sub_Test_Case sub_Test_Case = new Sub_Test_Case();
 
+    DB_Test_Case dB_Test_Case = new DB_Test_Case();
+
+
+//    @Test(priority = 1)
+//    public void TestCase_1_Prerequisite_To_Login_And_Set_Sub_Tabs_Urls() throws InterruptedException {
+//
+//        ReportUtil.report( true, "INFO", "-- TestCase -- Starting -- TestCase_1_Prerequisite_To_Login_And_Set_Sub_Tabs_Urls",  "");
+//
+//        sub_Test_Case.Prerequisite_To_Login_And_Set_Sub_Tabs_Urls();
+//
+//        ReportUtil.report( true, "INFO", "-- TestCase -- Ending -- TestCase_1_Prerequisite_To_Login_And_Set_Sub_Tabs_Urls",  "");
+//
+//    }
+//
+//    @Test(priority = 2, dependsOnMethods = "TestCase_1_Prerequisite_To_Login_And_Set_Sub_Tabs_Urls")
+//    public void TestCase_2_Execute_All_Strategies() throws InterruptedException, IOException {
+//
+//        ReportUtil.report( true, "INFO", "-- TestCase -- Starting -- TestCase_Execute_All_Strategies",  "");
+//
+//        sub_Test_Case.Execute_Strategies();
+//
+//        ReportUtil.report( true, "INFO", "-- TestCase -- Ending -- TestCase_Execute_All_Strategies",  "");
+//
+//    }
 
     @Test(priority = 1)
     public void TestCase_1_Prerequisite_To_Login_And_Set_Sub_Tabs_Urls() throws InterruptedException {
 
         ReportUtil.report( true, "INFO", "-- TestCase -- Starting -- TestCase_1_Prerequisite_To_Login_And_Set_Sub_Tabs_Urls",  "");
 
-        sub_Test_Case.Prerequisite_To_Login_And_Set_Sub_Tabs_Urls();
+        dB_Test_Case.Set_DB_Conncetion_And_Insert_A_data();
 
         ReportUtil.report( true, "INFO", "-- TestCase -- Ending -- TestCase_1_Prerequisite_To_Login_And_Set_Sub_Tabs_Urls",  "");
 
     }
 
-    @Test(priority = 2, dependsOnMethods = "TestCase_1_Prerequisite_To_Login_And_Set_Sub_Tabs_Urls")
-    public void TestCase_2_Execute_All_Strategies() throws InterruptedException, IOException {
-
-        ReportUtil.report( true, "INFO", "-- TestCase -- Starting -- TestCase_Execute_All_Strategies",  "");
-
-        sub_Test_Case.Execute_Strategies();
-
-        ReportUtil.report( true, "INFO", "-- TestCase -- Ending -- TestCase_Execute_All_Strategies",  "");
-
-    }
+//    @Test(priority = 2, dependsOnMethods = "TestCase_1_Prerequisite_To_Login_And_Set_Sub_Tabs_Urls")
+//    public void TestCase_2_Execute_All_Strategies() throws InterruptedException, IOException {
+//
+//        ReportUtil.report( true, "INFO", "-- TestCase -- Starting -- TestCase_Execute_All_Strategies",  "");
+//
+//        sub_Test_Case.Execute_Strategies();
+//
+//        ReportUtil.report( true, "INFO", "-- TestCase -- Ending -- TestCase_Execute_All_Strategies",  "");
+//
+//    }
 
 
 }

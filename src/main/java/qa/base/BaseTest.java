@@ -11,9 +11,7 @@ import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.safari.SafariDriver;
 import org.testng.Reporter;
 import org.testng.annotations.*;
-import qa.commonfuctions.Constants;
-import qa.commonfuctions.NewTabsSetUp;
-import qa.commonfuctions.RunTimeDataStore;
+import qa.commonfuctions.*;
 import qa.pages.AlertPage;
 import qa.pages.LoginPage;
 import qa.pages.WatchlistPage;
@@ -23,6 +21,7 @@ import java.time.Duration;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Map;
 import java.util.Properties;
 
 import qa.commonfuctions.NewTabsSetUp;
@@ -40,6 +39,8 @@ public class BaseTest {
     public static InputStream fileInputStream;
     public static InputStream fAndOfileInputStream;
 
+    public static String StockSymbolsAndIDspropFilePath = System.getProperty("user.dir") + "/src/main/resources/config/Stocks_Symbol_And_Ids.properties";
+    public static Map<String, Long> symbolMap =  SymbolConfigLoader.loadSymbolMap(StockSymbolsAndIDspropFilePath);
     @BeforeTest
     public void setup() throws IOException {
     // this method will run Before each @Test method we will have
@@ -63,6 +64,9 @@ public class BaseTest {
             fAndOStocksprop = new Properties();
             fAndOStocksprop.load(fAndOfileInputStream);
 
+            // Load symbol → id map
+
+
         } catch (IOException ex) {
             ex.printStackTrace();
         } finally {
@@ -84,28 +88,28 @@ public class BaseTest {
         }
 
 //
-        Reporter.log("======Launch Browser======", true);
-
-        options.addArguments("--remote-allow-origins");
-        options.addArguments("--start-maximized");
-        options.addArguments("--incognito");
-        options.addArguments("--disable-notifications");
-
-        options.addArguments("--disable-extensions");
-        options.addArguments("--disable-gpu");
-        options.addArguments("--no-sandbox");
-        options.addArguments("--disable-dev-shm-usage");
-        options.setPageLoadStrategy(PageLoadStrategy.NORMAL);
-
-        driver= new ChromeDriver(options);
-
-        // navigate to application and set the pace of script
-//        driver.manage().window().maximize();
-        driver.manage().deleteAllCookies();
-        driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(100));
-        driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(20));
-        driver.get(prop.getProperty("url"));
-        this.browser_Refresh();
+//        Reporter.log("======Launch Browser======", true);
+//
+//        options.addArguments("--remote-allow-origins");
+//        options.addArguments("--start-maximized");
+//        options.addArguments("--incognito");
+//        options.addArguments("--disable-notifications");
+//
+//        options.addArguments("--disable-extensions");
+//        options.addArguments("--disable-gpu");
+//        options.addArguments("--no-sandbox");
+//        options.addArguments("--disable-dev-shm-usage");
+//        options.setPageLoadStrategy(PageLoadStrategy.NORMAL);
+//
+//        driver= new ChromeDriver(options);
+//
+//        // navigate to application and set the pace of script
+////        driver.manage().window().maximize();
+//        driver.manage().deleteAllCookies();
+//        driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(100));
+//        driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(20));
+//        driver.get(prop.getProperty("url"));
+//        this.browser_Refresh();
 
         //Set watchlist data for statergy ST1_Cndt2
         RunTimeDataStore.ST1_Watchlists_Details.update_All_Watchlist_Data(Constants.TEXTFILE_PATH_FOR_ST1_WATCHLISTS_NAME_AND_URL);

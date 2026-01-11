@@ -1,4 +1,5 @@
 package qa.database;
+
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -15,7 +16,6 @@ public class DailyPartitionInitializer {
 
         LocalDate today = LocalDate.now();
         LocalDate tomorrow = today.plusDays(1);
-
         String suffix = today.format(TABLE_FMT);
 
         createPartitionIfNotExists(
@@ -30,6 +30,24 @@ public class DailyPartitionInitializer {
                 dataSource,
                 "candle_updation_status",
                 "candle_updation_status_" + suffix,
+                today,
+                tomorrow
+        );
+
+        // sp_execution_log_YYYY_MM_DD
+        createPartitionIfNotExists(
+                dataSource,
+                "sp_execution_log",
+                "sp_execution_log_" + suffix,
+                today,
+                tomorrow
+        );
+
+        // strategy_1_sell_trades_YYYY_MM_DD
+        createPartitionIfNotExists(
+                dataSource,
+                "strategy_1_sell_trades",
+                "strategy_1_sell_trades_" + suffix,
                 today,
                 tomorrow
         );

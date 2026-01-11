@@ -271,15 +271,6 @@ public class CandleWebSocketClient {
         updator.upsertStatus(currentCandleSlot.toLocalDate(), currentCandleSlot.toLocalTime(), Constants.DB_UPDATION_STATUS_COMPLETED);
     }
 
-    public void callStoredProcedure(LocalDateTime currentCandleSlot) throws Exception {
-
-//                    strategyCaller.call5MinStrategy(
-//                            Date.valueOf(currentCandleSlot.toLocalDate()),
-//                            Time.valueOf(currentCandleSlot.toLocalTime())
-//                    );
-//                }
-    }
-
     //Central Trading Gate
     public  boolean canProcessNow() {
 

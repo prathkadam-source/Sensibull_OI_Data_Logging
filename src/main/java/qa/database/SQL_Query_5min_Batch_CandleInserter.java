@@ -5,13 +5,11 @@ import java.util.List;
 import javax.sql.DataSource;
 import java.sql.*;
 
-import static qa.database.database_fuctions.dataSource;
-
-public class CandleInserter {
+public class SQL_Query_5min_Batch_CandleInserter {
 
     private final DataSource dataSource;
 
-    public CandleInserter(DataSource dataSource) {
+    public SQL_Query_5min_Batch_CandleInserter(DataSource dataSource) {
         this.dataSource = dataSource;
     }
 

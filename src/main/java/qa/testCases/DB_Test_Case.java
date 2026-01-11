@@ -2,31 +2,18 @@ package qa.testCases;
 
 import qa.base.BaseTest;
 import qa.commonfuctions.Constants;
-import qa.commonfuctions.FileAndFolderFunctions;
-import qa.commonfuctions.NewTabsSetUp;
-import qa.database.Candle;
-import qa.database.CandleInserter;
-import qa.database.StrategyStoredProcedureCaller;
-import qa.database.database_fuctions;
-import qa.pages.AlertPage;
-import qa.pages.LoginPage;
-import qa.pages.WatchlistPage;
+import qa.database.*;
 import qa.utils.ReportUtil;
-import qa.websocket.CandleWebSocketClient;
+//import qa.websocket.CandleWebSocketClient;
 
 import javax.sql.DataSource;
-import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.util.ArrayList;
-import java.util.List;
-
-import java.time.LocalDate;
-import java.time.LocalTime;
+import java.sql.Date;
+import java.sql.Time;
+import java.time.LocalDateTime;
 
 public class DB_Test_Case extends BaseTest {
 
-    private qa.database.CandleInserter CandleInserter;
+    private SQL_Query_5min_Batch_CandleInserter CandleInserter;
 
 
     // Sell_Trades_From_Retested_iFVG_Strategy
@@ -60,16 +47,36 @@ public class DB_Test_Case extends BaseTest {
             DataSource dataSource = database_fuctions.getDataSource();
             System.out.println("Database connection pool initialized");
 
+            // 🔥 CREATE DAILY PARTITIONS (SAFE TO CALL EVERY START)
+            DailyPartitionInitializer.createTodayPartitions(dataSource);
+            System.out.println("Daily partitions verified/created");
+
             // 2️⃣ Create Candle Inserter (DB Writer)
-            CandleInserter inserter = new CandleInserter(dataSource);
+            SQL_Query_5min_Batch_CandleInserter inserter = new SQL_Query_5min_Batch_CandleInserter(dataSource);
+            System.out.println("CandleInserter initialized");
+
+            // 2️⃣ Create Candle Inserter (DB Writer)
+            SQL_Query_Update_5min_Candle_data_updation_Status updator = new SQL_Query_Update_5min_Candle_data_updation_Status(dataSource);
             System.out.println("CandleInserter initialized");
 
             StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
             System.out.println("StrategyStoredProcedureCaller initialized");
 
-            CandleWebSocketClient client = new CandleWebSocketClient(inserter, strategyCaller);
-            client.connect();
-            Thread.currentThread().join();
+            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-09T14:10:00");
+
+//            strategyCaller.updateSMA9(Date.valueOf(testcurrentCandleSlot.toLocalDate()),
+//                    Time.valueOf(testcurrentCandleSlot.toLocalTime()),
+//                    Constants.DB_SP_EXECUTION_PRIORITY_TEXT_HIGH);
+
+            strategyCaller.ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(
+                    Date.valueOf(testcurrentCandleSlot.toLocalDate()),
+                    Time.valueOf(testcurrentCandleSlot.toLocalTime()),
+                    Constants.DB_SP_EXECUTION_PRIORITY_TEXT_HIGH);
+
+
+//            CandleWebSocketClient client = new CandleWebSocketClient(inserter, updator, strategyCaller);
+//            client.connect();
+//            Thread.currentThread().join();
 
 //            Thread.currentThread().join();
 

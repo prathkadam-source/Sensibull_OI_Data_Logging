@@ -39,8 +39,10 @@ public class BaseTest {
     public static InputStream fileInputStream;
     public static InputStream fAndOfileInputStream;
 
-    public static String StockSymbolsAndIDspropFilePath = System.getProperty("user.dir") + "/src/main/resources/config/Stocks_Symbol_And_Ids.properties";
-    public static Map<String, Long> symbolMap =  SymbolConfigLoader.loadSymbolMap(StockSymbolsAndIDspropFilePath);
+//    public static String StockSymbolsAndIDspropFilePath = System.getProperty("user.dir") + "/src/main/resources/config/Stocks_Symbol_And_Ids.properties";
+//    public static Map<String, Long> symbolMap =  SymbolConfigLoader.loadSymbolMap(StockSymbolsAndIDspropFilePath);
+
+//  public static Map<String, Long> symbolMap =  SymbolConfigLoader.loadSymbolMap("config/Stocks_Symbol_And_Ids.properties");
     @BeforeTest
     public void setup() throws IOException {
     // this method will run Before each @Test method we will have

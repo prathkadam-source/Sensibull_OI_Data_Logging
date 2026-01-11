@@ -13,6 +13,15 @@ import static qa.base.BaseTest.prop;
 
 public class Constants {
 
+    // <editor-fold desc="Database Constant">
+
+    public static final String DB_UPDATION_STATUS_COMPLETED = "COMPLETED";
+    public static final String DB_SP_EXECUTION_PRIORITY_TEXT_HIGH = "HIGH";
+    public static final String DB_SP_EXECUTION_PRIORITY_TEXT_NORMAL = "NORMAL";
+
+
+    // </editor-fold>
+
     // Public static final = Global constant
     public static final String WEBPAGE_LOGIN = "lOGIN";
     public static final String WEBPAGE_WATCHLIST = "WATCHLIST";

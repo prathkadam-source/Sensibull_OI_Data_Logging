@@ -8,17 +8,17 @@ import java.util.Map;
 
 public class SymbolConfigLoader {
 
-    public static Map<String, Long> loadSymbolMap(String fileName) {
+    public static Map<String, Long> loadSymbolMap(String classpathFile) {
 
         Map<String, Long> symbolMap = new LinkedHashMap<>();
 
-        try {
-            InputStream is = SymbolConfigLoader.class
-                    .getClassLoader()
-                    .getResourceAsStream(fileName);
+        try (InputStream is = SymbolConfigLoader.class
+                .getClassLoader()
+                .getResourceAsStream(classpathFile)) {
 
             if (is == null) {
-                throw new RuntimeException("❌ symbols.config not found");
+                throw new RuntimeException(
+                        "❌ Config file not found in classpath: " + classpathFile);
             }
 
             try (BufferedReader br = new BufferedReader(new InputStreamReader(is))) {
@@ -40,13 +40,14 @@ public class SymbolConfigLoader {
                     String symbol = parts[0].trim();
                     long symbolId = Long.parseLong(parts[1].trim());
 
-                    if (symbol.contains("NIFTY_")){
-                        symbol = symbol.replace("_"," ");
+                    if (symbol.contains("NIFTY_")) {
+                        symbol = symbol.replace("_", " ");
                     }
 
                     symbolMap.put(symbol, symbolId);
                 }
             }
+
         } catch (Exception e) {
             throw new RuntimeException("❌ Failed to load symbol config", e);
         }

@@ -5,9 +5,12 @@ import java.sql.Connection;
 import java.sql.CallableStatement;
 import java.sql.Time;
 import java.sql.Date;
+import java.time.LocalDateTime;
+
+import qa.commonfuctions.Constants;
 
 public class StrategyStoredProcedureCaller {
-    private final DataSource dataSource;
+    public DataSource dataSource;
 
     public StrategyStoredProcedureCaller(DataSource dataSource) {
         this.dataSource = dataSource;
@@ -53,4 +56,20 @@ public class StrategyStoredProcedureCaller {
         }
     }
 
+    public void callAllStoredProcedure(LocalDateTime currentCandleSlot) {
+
+        Date tradeDate  = Date.valueOf(currentCandleSlot.toLocalDate());
+        Time candleTime  = Time.valueOf(currentCandleSlot.toLocalTime());
+
+        try {
+            // Call step 1
+            this.updateSMA9(tradeDate,candleTime,Constants.DB_SP_EXECUTION_PRIORITY_TEXT_HIGH);
+
+            // Call step 2
+            this.ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(tradeDate,candleTime,Constants.DB_SP_EXECUTION_PRIORITY_TEXT_HIGH);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
 }

@@ -9,7 +9,7 @@ import java.sql.*;
 
 public class SQL_Query_Update_5min_Candle_data_updation_Status {
 
-    private final DataSource dataSource;
+    public DataSource dataSource;
 
     public SQL_Query_Update_5min_Candle_data_updation_Status(DataSource dataSource) {
         this.dataSource = dataSource;

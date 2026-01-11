@@ -4,8 +4,7 @@ import qa.base.BaseTest;
 import qa.commonfuctions.Constants;
 import qa.database.*;
 import qa.utils.ReportUtil;
-//import qa.websocket.CandleWebSocketClient;
-
+import qa.websocket.CandleWebSocketClient;
 import javax.sql.DataSource;
 import java.sql.Date;
 import java.sql.Time;
@@ -13,7 +12,7 @@ import java.time.LocalDateTime;
 
 public class DB_Test_Case extends BaseTest {
 
-    private SQL_Query_5min_Batch_CandleInserter CandleInserter;
+    public SQL_Query_5min_Batch_CandleInserter CandleInserter;
 
 
     // Sell_Trades_From_Retested_iFVG_Strategy
@@ -63,21 +62,23 @@ public class DB_Test_Case extends BaseTest {
             System.out.println("StrategyStoredProcedureCaller initialized");
 
 //            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-09T14:10:00");
-            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-09T13:40:00");
+//            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-09T13:40:00");
 
 //            strategyCaller.updateSMA9(Date.valueOf(testcurrentCandleSlot.toLocalDate()),
 //                    Time.valueOf(testcurrentCandleSlot.toLocalTime()),
 //                    Constants.DB_SP_EXECUTION_PRIORITY_TEXT_HIGH);
 
-            strategyCaller.ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(
-                    Date.valueOf(testcurrentCandleSlot.toLocalDate()),
-                    Time.valueOf(testcurrentCandleSlot.toLocalTime()),
-                    Constants.DB_SP_EXECUTION_PRIORITY_TEXT_HIGH);
+//            strategyCaller.ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(
+//                    Date.valueOf(testcurrentCandleSlot.toLocalDate()),
+//                    Time.valueOf(testcurrentCandleSlot.toLocalTime()),
+//                    Constants.DB_SP_EXECUTION_PRIORITY_TEXT_HIGH);
 
 
 //            CandleWebSocketClient client = new CandleWebSocketClient(inserter, updator, strategyCaller);
-//            client.connect();
-//            Thread.currentThread().join();
+            CandleWebSocketClient client = new CandleWebSocketClient(inserter, strategyCaller);
+//            CandleWebSocketClient client = new CandleWebSocketClient(inserter);
+            client.connect();
+            Thread.currentThread().join();
 
 //            Thread.currentThread().join();
 

@@ -7,7 +7,7 @@ import java.sql.*;
 
 public class SQL_Query_5min_Batch_CandleInserter {
 
-    private final DataSource dataSource;
+    public DataSource dataSource;
 
     public SQL_Query_5min_Batch_CandleInserter(DataSource dataSource) {
         this.dataSource = dataSource;

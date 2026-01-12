@@ -64,9 +64,9 @@ public class CandleWebSocketClient {
     // <editor-fold desc="Start and End time execution flag">
     private  AtomicBoolean tradingActive = new AtomicBoolean(Boolean.parseBoolean(prop.getProperty("Trading_Active", "true")));
     private  boolean enableStartTimeCheck = "true".equalsIgnoreCase(prop.getProperty("Start_Loop_At_Specific_Time", "false"));
-    private  boolean enableEndTimeCheck = "true".equalsIgnoreCase(prop.getProperty("Break_For_Loop_After_3_35_PM", "false"));
+    private  boolean enableEndTimeCheck = "true".equalsIgnoreCase(prop.getProperty("Break_For_Loop_After_3_40_PM", "false"));
     private  LocalTime startTime = LocalTime.parse(prop.getProperty("Start_Time", "09:15:25"));
-    private  LocalTime endTime= LocalTime.parse(prop.getProperty("End_Time", "15:35:00"));
+    private  LocalTime endTime= LocalTime.parse(prop.getProperty("End_Time", "15:40:00"));
     // </editor-fold>
     public CandleWebSocketClient(
             SQL_Query_5min_Batch_CandleInserter inserter,
@@ -215,7 +215,7 @@ public class CandleWebSocketClient {
                     try {
                         if (!tradingActive.get()) return;
                         this.insertDataIntoDatabase(batch, completedSlot);
-
+                        strategyCaller.callAllStoredProcedure(completedSlot);
                         // -----------------------------------------
                         // 🚀 AFTER DB DONE → STRATEGY EXECUTOR
                         // -----------------------------------------
@@ -268,7 +268,7 @@ public class CandleWebSocketClient {
         System.out.println(currentTimeStamp + " : 🚀 Batch inserted candles in database : " + batch.size());
 
         // To update candle_updation_status table with completion status nce 5 min batch data is inserted
-        updator.upsertStatus(currentCandleSlot.toLocalDate(), currentCandleSlot.toLocalTime(), Constants.DB_UPDATION_STATUS_COMPLETED);
+        //updator.upsertStatus(currentCandleSlot.toLocalDate(), currentCandleSlot.toLocalTime(), Constants.DB_UPDATION_STATUS_COMPLETED);
     }
 
     //Central Trading Gate

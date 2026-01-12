@@ -16,40 +16,38 @@ public class StrategyStoredProcedureCaller {
         this.dataSource = dataSource;
     }
 
-    public void updateSMA9(Date tradeDate, Time candleTime, String exe_Priority) {
+    public void updateSMA9(Date tradeDate, Time candleTime) {
 
-        String sql = "CALL sp_wrapper_update_sma_9(?, ?, ?)";
+        String sql = "CALL sp_wrapper_update_sma_12(?, ?)";
 
         try (Connection conn = dataSource.getConnection();
              CallableStatement cs = conn.prepareCall(sql)) {
 
             cs.setDate(1, tradeDate);
             cs.setTime(2, candleTime);
-            cs.setString(3, exe_Priority); // ✅ SET PRIORITY
 
             cs.execute();
 
-            System.out.println("✅ SMA-9 updated | Priority=" + exe_Priority
+            System.out.println("✅ SMA-9 updated |"
                     + " | " + tradeDate + " " + candleTime);
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    public void ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(Date tradeDate, Time candleTime, String exe_Priority) {
+    public void ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(Date tradeDate, Time candleTime) {
 
-        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(?, ?, ?)";
+        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(?, ?)";
 
         try (Connection conn = dataSource.getConnection();
              CallableStatement cs = conn.prepareCall(sql)) {
 
             cs.setDate(1, tradeDate);
             cs.setTime(2, candleTime);
-            cs.setString(3, exe_Priority); // ✅ SET PRIORITY
 
             cs.execute();
 
-            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG | Priority=" + exe_Priority
+            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG | "
                     + " | " + tradeDate + " " + candleTime);
         } catch (Exception e) {
             e.printStackTrace();
@@ -63,10 +61,10 @@ public class StrategyStoredProcedureCaller {
 
         try {
             // Call step 1
-            this.updateSMA9(tradeDate,candleTime,Constants.DB_SP_EXECUTION_PRIORITY_TEXT_HIGH);
+            this.updateSMA9(tradeDate,candleTime);
 
             // Call step 2
-            this.ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(tradeDate,candleTime,Constants.DB_SP_EXECUTION_PRIORITY_TEXT_HIGH);
+            this.ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(tradeDate,candleTime);
 
         } catch (Exception e) {
             e.printStackTrace();

@@ -152,31 +152,55 @@ public class StrategyStoredProcedureCaller {
         }
     }
 
+    public void ST_1_Sell_Trade_Condition_4_And_5_Post_For_Supertrnd(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_4_And_5_Post_For_Supertrnd(?, ?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_4_And_5_Post_For_Supertrnd | "
+                    + tradeDate + " " + candleTime );
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     public void callAllStoredProcedure(LocalDateTime currentCandleSlot) {
 
         Date tradeDate  = Date.valueOf(currentCandleSlot.toLocalDate());
         Time candleTime  = Time.valueOf(currentCandleSlot.toLocalTime());
 
         try {
+            // Strictly do not change below sequence of SP execution
+
             // Step 1
             this.ST_1_Sell_Trade_Condition_4_And_5_MACD_Histo_Validation(tradeDate,candleTime, "condition_5");
 
             // Step 2
             this.ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(tradeDate,candleTime, "condition_2,condition_3,condition_4");
 
-            //Step 3
+            // Step 3
+            this.ST_1_Sell_Trade_Condition_4_And_5_Post_For_Supertrnd(tradeDate,candleTime);
+
+            //Step 4
             this.ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(tradeDate,candleTime, "condition_4");
 
-            // Step 6
+            // Step 5
             this.updateSMA12(tradeDate,candleTime);
 
-            //Step 5
+            //Step 6
             this.ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA(tradeDate,candleTime);
 
-            //Step 6
+            //Step 7
             this.ST_1_Sell_Trade_Condition_2_iFVG_Formation(tradeDate,candleTime);
 
-            // step 7
+            // step 8
             this.ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(tradeDate,candleTime);
 
         } catch (Exception e) {

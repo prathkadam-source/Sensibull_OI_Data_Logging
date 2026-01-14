@@ -16,7 +16,7 @@ public class StrategyStoredProcedureCaller {
         this.dataSource = dataSource;
     }
 
-    public void updateSMA9(Date tradeDate, Time candleTime) {
+    public void updateSMA12(Date tradeDate, Time candleTime) {
 
         String sql = "CALL sp_wrapper_update_sma_12(?, ?)";
 
@@ -28,7 +28,7 @@ public class StrategyStoredProcedureCaller {
 
             cs.execute();
 
-            System.out.println("✅ SMA-9 updated |"
+            System.out.println("✅ SMA-12 updated |"
                     + " | " + tradeDate + " " + candleTime);
         } catch (Exception e) {
             e.printStackTrace();
@@ -54,16 +54,129 @@ public class StrategyStoredProcedureCaller {
         }
     }
 
+    public void ST_1_Sell_Trade_Condition_2_iFVG_Formation(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_2_iFVG_Formation(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_2_iFVG_Formation | "
+                    + " | " + tradeDate + " " + candleTime);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(Date tradeDate, Time candleTime, String filter_conditions) {
+
+        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(?, ?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+            cs.setString(3, filter_conditions);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG | "
+                    + tradeDate + " " + candleTime + " | " + filter_conditions);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA | "
+                    + " | " + tradeDate + " " + candleTime);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(Date tradeDate, Time candleTime,String macd_filter_conditions) {
+
+        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(?, ?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+            cs.setString(3, macd_filter_conditions);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block | "
+                    + tradeDate + " " + candleTime + " | " + macd_filter_conditions);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void ST_1_Sell_Trade_Condition_4_And_5_MACD_Histo_Validation(Date tradeDate, Time candleTime,String macd_filter_conditions) {
+
+        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_5_MACD_Hist_Validation(?, ?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+            cs.setString(3, macd_filter_conditions);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_5_MACD_Hist_Validation | "
+                    + tradeDate + " " + candleTime + " | " + macd_filter_conditions);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     public void callAllStoredProcedure(LocalDateTime currentCandleSlot) {
 
         Date tradeDate  = Date.valueOf(currentCandleSlot.toLocalDate());
         Time candleTime  = Time.valueOf(currentCandleSlot.toLocalTime());
 
         try {
-            // Call step 1
-            this.updateSMA9(tradeDate,candleTime);
+            // Step 1
+            this.ST_1_Sell_Trade_Condition_4_And_5_MACD_Histo_Validation(tradeDate,candleTime, "condition_5");
 
-            // Call step 2
+            // Step 2
+            this.ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(tradeDate,candleTime, "condition_2,condition_3,condition_4");
+
+            //Step 3
+            this.ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(tradeDate,candleTime, "condition_4");
+
+            // Step 6
+            this.updateSMA12(tradeDate,candleTime);
+
+            //Step 5
+            this.ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA(tradeDate,candleTime);
+
+            //Step 6
+            this.ST_1_Sell_Trade_Condition_2_iFVG_Formation(tradeDate,candleTime);
+
+            // step 7
             this.ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(tradeDate,candleTime);
 
         } catch (Exception e) {

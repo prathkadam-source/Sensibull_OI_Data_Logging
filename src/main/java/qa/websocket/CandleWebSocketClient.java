@@ -5,6 +5,7 @@ import org.json.JSONObject;
 import qa.base.BaseTest;
 import qa.commonfuctions.Constants;
 import qa.commonfuctions.SymbolConfigLoader;
+import qa.commonfuctions.TelegramBotSender;
 import qa.database.Candle;
 import qa.database.SQL_Query_5min_Batch_CandleInserter;
 import qa.database.SQL_Query_Update_5min_Candle_data_updation_Status;
@@ -22,12 +23,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import javax.websocket.*;
 
@@ -61,6 +60,13 @@ public class CandleWebSocketClient {
     //to get sumbol id based on Stock symbol name
     //    Long symbolId = symbolMap.get("BEL");
 
+    // <editor-fold desc="TrueData bar5min interruption detection">
+    private static final long BAR5_TIMEOUT_MILLIS = 6 * 60 * 1000; // 6 minutes
+    private final ScheduledExecutorService watchdogExecutor = Executors.newSingleThreadScheduledExecutor();
+    private final AtomicLong lastBar5ReceivedAt = new AtomicLong(0);
+    private final AtomicBoolean interruptionAlertSent = new AtomicBoolean(false);
+    // </editor-fold>
+
     // <editor-fold desc="Start and End time execution flag">
     private  AtomicBoolean tradingActive = new AtomicBoolean(Boolean.parseBoolean(prop.getProperty("Trading_Active", "true")));
     private  boolean enableStartTimeCheck = "true".equalsIgnoreCase(prop.getProperty("Start_Loop_At_Specific_Time", "false"));
@@ -68,6 +74,7 @@ public class CandleWebSocketClient {
     private  LocalTime startTime = LocalTime.parse(prop.getProperty("Start_Time", "09:15:25"));
     private  LocalTime endTime= LocalTime.parse(prop.getProperty("End_Time", "15:40:00"));
     // </editor-fold>
+
     public CandleWebSocketClient(
             SQL_Query_5min_Batch_CandleInserter inserter,
             StrategyStoredProcedureCaller strategyCaller
@@ -161,6 +168,12 @@ public class CandleWebSocketClient {
             // ✅ Ignore heartbeat / non-candle messages
             if (!json.has("bar5min")) return;
 
+            // -----------------------------
+            // ⏱️ HEARTBEAT UPDATE
+            // -----------------------------
+            lastBar5ReceivedAt.set(System.currentTimeMillis());
+            interruptionAlertSent.set(false); // reset alert if data resumes
+
             JSONArray bar = json.getJSONArray("bar5min");
 
             long instrumentId = bar.getLong(0);
@@ -242,14 +255,18 @@ public class CandleWebSocketClient {
 
     // ===================== ERROR =====================
     @OnError
-    public void onError(Session session, Throwable thr) {
+    public void onError(Session session, Throwable thr) throws Exception {
+
         thr.printStackTrace();
+        TelegramBotSender.sendTelegramMessage("[Test Execution Failed]  Execution Stopped -due to error");
     }
 
     // ===================== CLOSE =====================
     @OnClose
-    public void onClose(Session session, CloseReason reason) {
+    public void onClose(Session session, CloseReason reason) throws Exception {
+
         System.out.println("❌ WebSocket closed: " + reason);
+        TelegramBotSender.sendTelegramMessage("[Test Execution Failed]  Execution Stopped " +  reason);
     }
 
     // ===================== CONNECT =====================
@@ -319,6 +336,34 @@ public class CandleWebSocketClient {
         }
 
         System.out.println("✅ Shutdown completed");
+    }
+
+    public void startBar5Watchdog() {
+
+        watchdogExecutor.scheduleAtFixedRate(() -> {
+            try {
+                long lastTs = lastBar5ReceivedAt.get();
+                if (lastTs == 0) return; // no data received yet
+
+                long now = System.currentTimeMillis();
+
+                if (now - lastTs > BAR5_TIMEOUT_MILLIS) {
+
+                    // 🚨 Alert ONLY ONCE per interruption
+                    if (interruptionAlertSent.compareAndSet(false, true)) {
+
+                        String ts = LocalDateTime.now().toString();
+
+                        TelegramBotSender.sendTelegramMessage(
+                                "[Test Execution Failed] Truedata data interrupted at " + ts
+                        );
+                    }
+                }
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }, 30, 30, TimeUnit.SECONDS); // check every 30 sec
     }
 
 }

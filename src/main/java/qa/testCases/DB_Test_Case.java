@@ -10,6 +10,8 @@ import java.sql.Date;
 import java.sql.Time;
 import java.time.LocalDateTime;
 
+import static qa.database.TrueDataFileLoader.uploadFileData;
+
 public class DB_Test_Case extends BaseTest {
 
     public SQL_Query_5min_Batch_CandleInserter CandleInserter;
@@ -42,6 +44,7 @@ public class DB_Test_Case extends BaseTest {
         System.out.println("Starting Market Data Application...");
 
         try {
+//            uploadFileData();
             // 1️⃣ Create Database Connection Pool (HikariCP)
             DataSource dataSource = database_fuctions.getDataSource();
             System.out.println("Database connection pool initialized");

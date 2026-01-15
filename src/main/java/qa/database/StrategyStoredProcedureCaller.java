@@ -178,6 +178,7 @@ public class StrategyStoredProcedureCaller {
 
         try {
             // Strictly do not change below sequence of SP execution
+            // TODO - Add Steps details andong with logic and table name for easy understanding
 
             // Step 1
             this.ST_1_Sell_Trade_Condition_4_And_5_MACD_Histo_Validation(tradeDate,candleTime, "condition_5");

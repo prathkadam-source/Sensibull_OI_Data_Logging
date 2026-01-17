@@ -35,6 +35,25 @@ public class StrategyStoredProcedureCaller {
         }
     }
 
+    public void update_macd_26_12_9(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_update_macd_26_12_9(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_update_macd_26_12_9 | "
+                    + tradeDate + " " + candleTime + " | ");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     public void ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(Date tradeDate, Time candleTime) {
 
         String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(?, ?)";
@@ -112,7 +131,7 @@ public class StrategyStoredProcedureCaller {
         }
     }
 
-    public void ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(Date tradeDate, Time candleTime,String macd_filter_conditions) {
+    public void ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(Date tradeDate, Time candleTime) {
 
         String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(?, ?, ?)";
 
@@ -121,18 +140,17 @@ public class StrategyStoredProcedureCaller {
 
             cs.setDate(1, tradeDate);
             cs.setTime(2, candleTime);
-            cs.setString(3, macd_filter_conditions);
 
             cs.execute();
 
             System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block | "
-                    + tradeDate + " " + candleTime + " | " + macd_filter_conditions);
+                    + tradeDate + " " + candleTime + " | ");
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    public void ST_1_Sell_Trade_Condition_4_And_5_MACD_Histo_Validation(Date tradeDate, Time candleTime,String macd_filter_conditions) {
+    public void ST_1_Sell_Trade_Condition_5_MACD_Histo_Validation(Date tradeDate, Time candleTime) {
 
         String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_5_MACD_Hist_Validation(?, ?, ?)";
 
@@ -141,20 +159,19 @@ public class StrategyStoredProcedureCaller {
 
             cs.setDate(1, tradeDate);
             cs.setTime(2, candleTime);
-            cs.setString(3, macd_filter_conditions);
 
             cs.execute();
 
             System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_5_MACD_Hist_Validation | "
-                    + tradeDate + " " + candleTime + " | " + macd_filter_conditions);
+                    + tradeDate + " " + candleTime + " | " );
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    public void ST_1_Sell_Trade_Condition_4_And_5_Post_For_Supertrnd(Date tradeDate, Time candleTime) {
+    public void update_Supertrnd_Values_For_Stocks_Passed_All_Filter_Conditions(Date tradeDate, Time candleTime) {
 
-        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_4_And_5_Post_For_Supertrnd(?, ?, ?)";
+        String sql = "CALL sp_wrapper_update_supertrnd_values_for_stocks_passed_all_filter(?, ?)";
 
         try (Connection conn = dataSource.getConnection();
              CallableStatement cs = conn.prepareCall(sql)) {
@@ -180,28 +197,40 @@ public class StrategyStoredProcedureCaller {
             // Strictly do not change below sequence of SP execution
             // TODO - Add Steps details andong with logic and table name for easy understanding
 
-            // Step 1
-            this.ST_1_Sell_Trade_Condition_4_And_5_MACD_Histo_Validation(tradeDate,candleTime, "condition_5");
+            // Step 1 :
+            //This is precondition before starting actual validation
+            // After getting 5 min candle data from vendor ,
+            // Calculate technical indicator values for sma_12, ema 12 etc and update th master_candle table
+            this.update_macd_26_12_9(tradeDate,candleTime);
 
-            // Step 2
+            // Step 2 :
+            // In This, we are stopping time slot for which price has closed above their buy FVG block for "condition_2,condition_3,condition_4"
             this.ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(tradeDate,candleTime, "condition_2,condition_3,condition_4");
 
-            // Step 3
-            this.ST_1_Sell_Trade_Condition_4_And_5_Post_For_Supertrnd(tradeDate,candleTime);
+            // Step 3 :
+            // In this, validation for condition 4 , Retesting_Of_iFVG_Block
+            // where is price high is >= buy FVG
+            this.ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(tradeDate,candleTime);
 
-            //Step 4
-            this.ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(tradeDate,candleTime, "condition_4");
+            // Step 4 :
+            // In this, we are starting last condition first , executing condition 5
+            this.ST_1_Sell_Trade_Condition_5_MACD_Histo_Validation(tradeDate,candleTime);
 
-            // Step 5
-            this.updateSMA12(tradeDate,candleTime);
+            //Step 5 :
+            // In this, calculation supertrend for completed time slot , selection slot with 'condition_5' and status is 'completed'
+            // so in final data, we can segregate received alert stocks on basis of supertrend up and down
+            this.update_Supertrnd_Values_For_Stocks_Passed_All_Filter_Conditions(tradeDate,candleTime);
 
-            //Step 6
+            //Step 6 :
+            //In this, validation for condition 3 , Price_Closing_Below_SMA
             this.ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA(tradeDate,candleTime);
 
-            //Step 7
+            //Step 7 :
+            //In this, validation for condition 2 , iFVG_Formation
             this.ST_1_Sell_Trade_Condition_2_iFVG_Formation(tradeDate,candleTime);
 
-            // step 8
+            // step 8 :
+            //In this, validation for condition 1 , Buy_FVG
             this.ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(tradeDate,candleTime);
 
         } catch (Exception e) {

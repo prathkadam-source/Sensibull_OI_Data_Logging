@@ -2,28 +2,22 @@ package qa.websocket;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
-import qa.base.BaseTest;
 import qa.commonfuctions.Constants;
 import qa.commonfuctions.SymbolConfigLoader;
 import qa.commonfuctions.TelegramBotSender;
 import qa.database.Candle;
 import qa.database.SQL_Query_5min_Batch_CandleInserter;
-import qa.database.SQL_Query_Update_5min_Candle_data_updation_Status;
+import qa.database.table_candle_updation_status_queries;
 import qa.database.StrategyStoredProcedureCaller;
 //import qa.database.StrategyStoredProcedureCaller;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.EnumSet;
 
 import java.net.URI;
-import java.sql.Date;
-import java.sql.Time;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
@@ -41,7 +35,7 @@ public class CandleWebSocketClient {
 
     private Session session;
     private  SQL_Query_5min_Batch_CandleInserter inserter;
-    private SQL_Query_Update_5min_Candle_data_updation_Status updator;
+    private table_candle_updation_status_queries updator;
     private StrategyStoredProcedureCaller strategyCaller;
     public String currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
     public static Map<String, Long> symbolMap =  SymbolConfigLoader.loadSymbolMap("config/Stocks_Symbol_And_Ids.properties");
@@ -353,7 +347,7 @@ public class CandleWebSocketClient {
         System.out.println(currentTimeStamp + " : 🚀 Batch inserted candles in database : " + batch.size());
 
         // To update candle_updation_status table with completion status nce 5 min batch data is inserted
-        updator.upsertStatus(currentCandleSlot.toLocalDate(), currentCandleSlot.toLocalTime(), Constants.DB_UPDATION_STATUS_COMPLETED);
+        updator.update_Candle_Updation_Status(currentCandleSlot.toLocalDate(), currentCandleSlot.toLocalTime(), Constants.DB_UPDATION_STATUS_COMPLETED);
     }
 
 //    Central Trading Gate

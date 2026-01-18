@@ -12,6 +12,8 @@ import qa.commonfuctions.Constants;
 public class StrategyStoredProcedureCaller {
     public DataSource dataSource;
 
+    public table_candle_updation_status_queries tbl_Cndle_upda_status;
+
     public StrategyStoredProcedureCaller(DataSource dataSource) {
         this.dataSource = dataSource;
     }
@@ -232,6 +234,9 @@ public class StrategyStoredProcedureCaller {
             // step 8 :
             //In this, validation for condition 1 , Buy_FVG
             this.ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(tradeDate,candleTime);
+
+            // Update
+            tbl_Cndle_upda_status.update_All_SP_Execution_Completion_Time_for_slot(tradeDate.toLocalDate(), candleTime.toLocalTime());
 
         } catch (Exception e) {
             e.printStackTrace();

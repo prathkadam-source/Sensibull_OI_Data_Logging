@@ -94,12 +94,8 @@ public class database_fuctions {
 //
 //    private database_fuctions() {}
 //
-////    // Graceful shutdown
-////    public static void shutdown() {
-////        if (dataSource != null) {
-////            dataSource.close();
-////        }
-////    }
+    // Graceful shutdown
+
 //
 //    public static DataSource getDataSource() {
 //        return dataSource;

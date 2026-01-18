@@ -64,7 +64,8 @@ public class DB_Test_Case extends BaseTest {
             StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
             System.out.println("StrategyStoredProcedureCaller initialized");
 
-//            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-09T14:10:00");
+//            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-16T14:15:00");
+//            updator.upsertStatus(testcurrentCandleSlot.toLocalDate(), testcurrentCandleSlot.toLocalTime(), Constants.DB_UPDATION_STATUS_COMPLETED);
 //            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-09T13:40:00");
 
 //            strategyCaller.updateSMA9(Date.valueOf(testcurrentCandleSlot.toLocalDate()),

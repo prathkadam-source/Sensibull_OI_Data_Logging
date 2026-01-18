@@ -15,7 +15,7 @@ public class Constants {
 
     // <editor-fold desc="Database Constant">
 
-    public static final String DB_UPDATION_STATUS_COMPLETED = "COMPLETED";
+    public static final String DB_UPDATION_STATUS_COMPLETED = "completed";
     public static final String DB_SP_EXECUTION_PRIORITY_TEXT_HIGH = "HIGH";
     public static final String DB_SP_EXECUTION_PRIORITY_TEXT_NORMAL = "NORMAL";
 

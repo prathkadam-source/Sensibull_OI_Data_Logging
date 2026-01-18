@@ -6,11 +6,8 @@ import qa.database.*;
 import qa.utils.ReportUtil;
 import qa.websocket.CandleWebSocketClient;
 import javax.sql.DataSource;
-import java.sql.Date;
-import java.sql.Time;
-import java.time.LocalDateTime;
-
-import static qa.database.TrueDataFileLoader.uploadFileData;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 public class DB_Test_Case extends BaseTest {
 
@@ -49,16 +46,29 @@ public class DB_Test_Case extends BaseTest {
             DataSource dataSource = database_fuctions.getDataSource();
             System.out.println("Database connection pool initialized");
 
+            // pre-conditions -1
             // 🔥 CREATE DAILY PARTITIONS (SAFE TO CALL EVERY START)
             DailyPartitionInitializer.createTodayPartitions(dataSource);
             System.out.println("Daily partitions verified/created");
+
+            // pre-conditions -2
+            // 🔥 SEED 5-MIN CANDLE SLOTS (SAFE TO CALL EVERY START)
+            table_candle_updation_status_queries seeder = new table_candle_updation_status_queries(dataSource);
+            seeder.upsertTodayCandleSlots();
+            System.out.println("Candle updation slots seeded for table candle_updation_status");
+
+            // Used for testing , to be removed later
+//            seeder.update_Candle_Updation_Status(LocalDate.parse("2026-01-18"),
+//                    LocalTime.parse("09:15:00"), Constants.DB_UPDATION_STATUS_COMPLETED);
+//            seeder.update_All_SP_Execution_Completion_Time_for_slot(LocalDate.parse("2026-01-18"),
+//                    LocalTime.parse("09:15:00"));
 
             // 2️⃣ Create Candle Inserter (DB Writer)
             SQL_Query_5min_Batch_CandleInserter inserter = new SQL_Query_5min_Batch_CandleInserter(dataSource);
             System.out.println("CandleInserter initialized");
 
             // 2️⃣ Create Candle Inserter (DB Writer)
-            SQL_Query_Update_5min_Candle_data_updation_Status updator = new SQL_Query_Update_5min_Candle_data_updation_Status(dataSource);
+            table_candle_updation_status_queries updator = new table_candle_updation_status_queries(dataSource);
             System.out.println("CandleInserter initialized");
 
             StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);

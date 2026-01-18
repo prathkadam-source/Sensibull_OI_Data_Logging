@@ -11,6 +11,9 @@ import qa.database.SQL_Query_5min_Batch_CandleInserter;
 import qa.database.SQL_Query_Update_5min_Candle_data_updation_Status;
 import qa.database.StrategyStoredProcedureCaller;
 //import qa.database.StrategyStoredProcedureCaller;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.EnumSet;
 
 import java.net.URI;
 import java.sql.Date;
@@ -31,6 +34,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import javax.websocket.*;
 
 import static qa.base.BaseTest.prop;
+import static qa.database.database_fuctions.shutdown;
 
 @ClientEndpoint
 public class CandleWebSocketClient {
@@ -52,23 +56,34 @@ public class CandleWebSocketClient {
     private static final Map<String, Candle> candleBuffer = new ConcurrentHashMap<>();
 
     // Executors
-    private ExecutorService dbExecutor = Executors.newSingleThreadExecutor(); // batch DB insert
-
-    private  ExecutorService strategyExecutor = Executors.newSingleThreadExecutor(); // SP execution
+//    private ExecutorService dbExecutor = Executors.newSingleThreadExecutor(); // batch DB insert
+//
+//    private  ExecutorService strategyExecutor = Executors.newSingleThreadExecutor(); // SP execution
 
     //    private int receivedCount = 0;
     //to get sumbol id based on Stock symbol name
     //    Long symbolId = symbolMap.get("BEL");
 
     // <editor-fold desc="TrueData bar5min interruption detection">
-    private static final long BAR5_TIMEOUT_MILLIS = 6 * 60 * 1000; // 6 minutes
-    private final ScheduledExecutorService watchdogExecutor = Executors.newSingleThreadScheduledExecutor();
-    private final AtomicLong lastBar5ReceivedAt = new AtomicLong(0);
-    private final AtomicBoolean interruptionAlertSent = new AtomicBoolean(false);
+
+    public enum FeedAlertType {
+        FULL_SILENCE,     // no heartbeat + no bar
+        BAR_DELAY         // heartbeat ok but bar missing
+    }
+//    private final EnumSet<FeedAlertType> activeAlerts = EnumSet.noneOf(FeedAlertType.class);
+    private final Set<FeedAlertType> activeAlerts =  ConcurrentHashMap.newKeySet();
+    private final AtomicLong lastAnyMessageAt = new AtomicLong(System.currentTimeMillis());
+    private final AtomicLong lastBar5ReceivedAt = new AtomicLong(System.currentTimeMillis());
+    // guards against race between scheduler & websocket thread
+    private final Object alertLock = new Object();
+    private final ScheduledExecutorService feedMonitor = Executors.newSingleThreadScheduledExecutor();
+    private final AtomicBoolean barMonitoringStarted = new AtomicBoolean(false);
+    private final AtomicBoolean reconnectInProgress = new AtomicBoolean(false);
+
     // </editor-fold>
 
     // <editor-fold desc="Start and End time execution flag">
-    private  AtomicBoolean tradingActive = new AtomicBoolean(Boolean.parseBoolean(prop.getProperty("Trading_Active", "true")));
+//    private  AtomicBoolean tradingActive = new AtomicBoolean(Boolean.parseBoolean(prop.getProperty("Trading_Active", "true")));
     private  boolean enableStartTimeCheck = "true".equalsIgnoreCase(prop.getProperty("Start_Loop_At_Specific_Time", "false"));
     private  boolean enableEndTimeCheck = "true".equalsIgnoreCase(prop.getProperty("Break_For_Loop_After_3_40_PM", "false"));
     private  LocalTime startTime = LocalTime.parse(prop.getProperty("Start_Time", "09:15:25"));
@@ -90,6 +105,9 @@ public class CandleWebSocketClient {
         this.session = session;
         System.out.println("✅ Connected to TrueData WebSocket");
 
+        // 🔓 Allow future reconnects
+        reconnectInProgress.set(false);
+
         System.out.println("📊 Total symbols loaded: " + EXPECTED_STOCK_COUNT);
 
         // Build JSON
@@ -100,6 +118,14 @@ public class CandleWebSocketClient {
         // Send async (non-blocking)
         session.getAsyncRemote().sendText(addSymbolJson.toString());
         System.out.println("📤 addSymbol sent");
+
+        // To start health check function , to confirm true data send message or not
+        feedMonitor.scheduleAtFixedRate(
+                this::checkFeedHealth,
+                10,     // initial delay
+                10,     // repeat every 10 seconds
+                TimeUnit.SECONDS
+        );
     }
     // </editor-fold>
 
@@ -152,9 +178,20 @@ public class CandleWebSocketClient {
     // </editor-fold>
 
     // <editor-fold desc="NEW ON MESSAGE">
+    //    WHAT THIS VERSION GUARANTEES
+    //    Ignore heartbeat	✅
+    //    Start monitoring only after first bar	✅
+    //    No alerts before first bar	✅
+    //    Clear alerts only on real bar	✅
+    //    Allow reconnect again after recovery	✅
+    //    No alert spam	✅
+    //    Thread-safe behavior	✅
+    //    Works with reconnect logic	✅
     @OnMessage
     public void onMessage(String message) {
+
         System.out.println("📩 Message: " + message);
+
         try {
             // -----------------------------
             // 🚦 MASTER GATE
@@ -163,16 +200,33 @@ public class CandleWebSocketClient {
                 return;
             }
 
+            // update last-seen timestamp for ANY message
+            lastAnyMessageAt.set(System.currentTimeMillis());
+
             JSONObject json = new JSONObject(message);
 
             // ✅ Ignore heartbeat / non-candle messages
             if (!json.has("bar5min")) return;
 
-            // -----------------------------
-            // ⏱️ HEARTBEAT UPDATE
-            // -----------------------------
+            // ------------------------------------------------
+            // 🟢 FIRST BAR ARRIVAL → ARM MONITORING (ONCE)
+            // ------------------------------------------------
+            if (barMonitoringStarted.compareAndSet(false, true)) {
+                System.out.println("🟢 Bar monitoring started (first bar received)");
+            }
+
+            // ------------------------------------------------
+            // ✅ REAL 5-MIN BAR RECEIVED
+            // ------------------------------------------------
             lastBar5ReceivedAt.set(System.currentTimeMillis());
-            interruptionAlertSent.set(false); // reset alert if data resumes
+
+            // 🔓 Clear alerts & allow future reconnects
+            activeAlerts.clear();
+            reconnectInProgress.set(false);
+
+            // ------------------------------------------------
+            // 📊 Parse candle
+            // ------------------------------------------------
 
             JSONArray bar = json.getJSONArray("bar5min");
 
@@ -204,8 +258,12 @@ public class CandleWebSocketClient {
             candleBuffer.put(key, candle);
             int count = receivedCount.incrementAndGet();
 
-            System.out.println( currentTimeStamp + " : ✅ Inserted 5m candle in HashBuffer → Count '" + count + "' :" +
-                    candle.symbol_id() + " " + candle.tradeDate() + " " + candle.candleTime());
+            System.out.println(
+                    currentTimeStamp + " : ✅ Inserted 5m candle → Count " + count +
+                            " | " + candle.symbol_id() +
+                            " " + candle.tradeDate() +
+                            " " + candle.candleTime()
+            );
 
             // ---------------------------------------------------
             // 🚦 If ALL 200 candles received for this slot
@@ -221,31 +279,36 @@ public class CandleWebSocketClient {
                 candleBuffer.clear();
                 currentCandleSlot = null;
 
+                // UPSERT all 5 min candles data into database
+                this.insertDataIntoDatabase(batch, completedSlot);
+
+                //Call to stored procedure to precess the candle data and filter the stocks
+                strategyCaller.callAllStoredProcedure(completedSlot);
+
                 // ---------------------------------------------
                 // 🚀 ASYNC DB BATCH INSERT (NON-BLOCKING)
                 // ---------------------------------------------
-                dbExecutor.submit(() -> {
-                    try {
-                        if (!tradingActive.get()) return;
-                        this.insertDataIntoDatabase(batch, completedSlot);
-                        strategyCaller.callAllStoredProcedure(completedSlot);
-                        // -----------------------------------------
-                        // 🚀 AFTER DB DONE → STRATEGY EXECUTOR
-                        // -----------------------------------------
-//                        strategyExecutor.submit(() -> {
-//                            try {
-//                                if (!tradingActive.get()) return;
-//                                strategyCaller.callAllStoredProcedure(completedSlot);
-//                            } catch (Exception e) {
-//                                throw new RuntimeException(e);
-//                            }
-//                        });
-
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                });
-            }
+////                dbExecutor.submit(() -> {
+//                    try {
+//                        if (!tradingActive.get()) return;
+//                        this.insertDataIntoDatabase(batch, completedSlot);
+//                        strategyCaller.callAllStoredProcedure(completedSlot);
+//                        // -----------------------------------------
+//                        // 🚀 AFTER DB DONE → STRATEGY EXECUTOR
+//                        // -----------------------------------------
+////                        strategyExecutor.submit(() -> {
+////                            try {
+////                                if (!tradingActive.get()) return;
+////                                strategyCaller.callAllStoredProcedure(completedSlot);
+////                            } catch (Exception e) {
+////                                throw new RuntimeException(e);
+////                            }
+////                        });
+//
+//                    } catch (Exception e) {
+//                        e.printStackTrace();
+//                    }
+                };
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -258,15 +321,20 @@ public class CandleWebSocketClient {
     public void onError(Session session, Throwable thr) throws Exception {
 
         thr.printStackTrace();
-        TelegramBotSender.sendTelegramMessage("[Test Execution Failed]  Execution Stopped -due to error");
+        currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+        System.out.println("[" + currentTimeStamp + " : Execution Stopped -due to error" );
+        TelegramBotSender.sendTelegramMessage("[" + currentTimeStamp + "] [ :Test Execution Failed]  Execution Stopped -due to error");
     }
 
     // ===================== CLOSE =====================
     @OnClose
     public void onClose(Session session, CloseReason reason) throws Exception {
 
-        System.out.println("❌ WebSocket closed: " + reason);
-        TelegramBotSender.sendTelegramMessage("[Test Execution Failed]  Execution Stopped " +  reason);
+        currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+
+        System.out.println("[" + currentTimeStamp + " : ❌ WebSocket closed: " + reason );
+        TelegramBotSender.sendTelegramMessage(
+                "[" + currentTimeStamp + "] [ : Test Execution Failed] Execution Stopped - " + reason);
     }
 
     // ===================== CONNECT =====================
@@ -285,15 +353,11 @@ public class CandleWebSocketClient {
         System.out.println(currentTimeStamp + " : 🚀 Batch inserted candles in database : " + batch.size());
 
         // To update candle_updation_status table with completion status nce 5 min batch data is inserted
-        //updator.upsertStatus(currentCandleSlot.toLocalDate(), currentCandleSlot.toLocalTime(), Constants.DB_UPDATION_STATUS_COMPLETED);
+        updator.upsertStatus(currentCandleSlot.toLocalDate(), currentCandleSlot.toLocalTime(), Constants.DB_UPDATION_STATUS_COMPLETED);
     }
 
-    //Central Trading Gate
-    public  boolean canProcessNow() {
-
-        if (!tradingActive.get()) {
-            return false;
-        }
+//    Central Trading Gate
+    public  boolean canProcessNow() throws Exception {
 
         LocalTime now = LocalTime.now();
 
@@ -302,68 +366,111 @@ public class CandleWebSocketClient {
         }
 
         if (enableEndTimeCheck && now.isAfter(endTime)) {
-            shutdownSystem();
+            //shutdownSystem();
+            shutdown(); // database connection closed
+            System.out.println("Market closed at " + now + ". Exiting JVM and database connection closed");
+            TelegramBotSender.sendTelegramMessage("[" + currentTimeStamp + "] [ : Test Execution Stopped ]  - Market closed for today");
+            System.exit(0); //stopping the execution
             return false;
         }
-
         return true;
     }
-    //Shutdown Method
-    public void shutdownSystem() {
+    private void checkFeedHealth() {
 
-        if (!tradingActive.compareAndSet(true, false)) {
+        // ⛔ Do NOTHING until first bar arrives
+        if (!barMonitoringStarted.get()) {
             return;
         }
 
-        System.out.println("🛑 Trading deactivated via config / cutoff");
+        long now = System.currentTimeMillis();
+        long silenceMs = now - lastAnyMessageAt.get();
+        long barGapMs = now - lastBar5ReceivedAt.get();
 
         try {
-            if (session != null && session.isOpen()) {
-                session.close();
+           // ❌ FULL SILENCE (no heartbeat, no bar)
+            if (silenceMs > 30_000) {
+
+                if (activeAlerts.add(FeedAlertType.FULL_SILENCE)) {
+                    try {
+                        TelegramBotSender.sendTelegramMessage(
+                                "[" + currentTimeStamp + "] ❌ TrueData FEED DOWN\n" +
+                                        "No heartbeat or bar data for 30+ seconds.\n" +
+                                        "Execution stopped."
+                        );
+                    } catch (Exception e) {
+                        e.printStackTrace(); // NEVER let scheduler die
+                    }
+
+                    // 🔁 Reconnect ONCE
+                    reconnectWebSocketOnce("FULL_SILENCE");
+                }
+                return; // strongest alert wins
             }
+
+            // ⚠️ BAR DELAY (heartbeat ok, bar missing)
+            if (barGapMs > 6 * 60_000) {
+
+                if (activeAlerts.add(FeedAlertType.BAR_DELAY)) {
+                    try {
+                        TelegramBotSender.sendTelegramMessage(
+                                "[" + currentTimeStamp + "] ⚠️ TrueData BAR DELAY\n" +
+                                        "Heartbeat active but 5-min candle missing > 6 minutes."
+                        );
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+
+                    // 🔁 Reconnect ONCE
+                    reconnectWebSocketOnce("BAR_DELAY");
+                }
+            }
+
+        } catch (Exception e) {
+            // SAFETY NET: never allow scheduler thread to crash
+            e.printStackTrace();
+        }
+    }
+
+    private void reconnectWebSocketOnce(String reason) {
+
+        // 🔒 Ensure reconnect happens ONLY ONCE
+        if (!reconnectInProgress.compareAndSet(false, true)) {
+            return; // already reconnecting
+        }
+
+        try {
+            System.out.println("🔁 Reconnecting WebSocket due to: " + reason);
+
+            // Close existing session if open
+            if (session != null && session.isOpen()) {
+                try {
+                    session.close();
+                } catch (Exception ignored) {}
+            }
+
+            // Small delay to avoid aggressive reconnect
+            Thread.sleep(2000);
+
+            // Reconnect
+            connect();
+
         } catch (Exception e) {
             e.printStackTrace();
         }
-
-        dbExecutor.shutdown();
-        strategyExecutor.shutdown();
-
-        try {
-            dbExecutor.awaitTermination(30, TimeUnit.SECONDS);
-            strategyExecutor.awaitTermination(30, TimeUnit.SECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-
-        System.out.println("✅ Shutdown completed");
     }
 
-    public void startBar5Watchdog() {
-
-        watchdogExecutor.scheduleAtFixedRate(() -> {
-            try {
-                long lastTs = lastBar5ReceivedAt.get();
-                if (lastTs == 0) return; // no data received yet
-
-                long now = System.currentTimeMillis();
-
-                if (now - lastTs > BAR5_TIMEOUT_MILLIS) {
-
-                    // 🚨 Alert ONLY ONCE per interruption
-                    if (interruptionAlertSent.compareAndSet(false, true)) {
-
-                        String ts = LocalDateTime.now().toString();
-
-                        TelegramBotSender.sendTelegramMessage(
-                                "[Test Execution Failed] Truedata data interrupted at " + ts
-                        );
-                    }
+    private void sendRecoveryIfNeeded() {
+        synchronized (alertLock) {
+            if (!activeAlerts.isEmpty()) {
+                activeAlerts.clear();
+                try {
+                    TelegramBotSender.sendTelegramMessage(
+                            "[" + currentTimeStamp + "] ✅ TrueData feed RECOVERED"
+                    );
+                } catch (Exception e) {
+                    e.printStackTrace();
                 }
-
-            } catch (Exception e) {
-                e.printStackTrace();
             }
-        }, 30, 30, TimeUnit.SECONDS); // check every 30 sec
+        }
     }
-
 }

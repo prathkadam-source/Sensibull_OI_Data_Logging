@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import javax.websocket.*;
 
 import static qa.base.BaseTest.prop;
+import static qa.database.database_fuctions.dataSource;
 import static qa.database.database_fuctions.shutdown;
 
 @ClientEndpoint
@@ -35,7 +36,9 @@ public class CandleWebSocketClient {
 
     private Session session;
     private  SQL_Query_5min_Batch_CandleInserter inserter;
-    private table_candle_updation_status_queries updator;
+
+    table_candle_updation_status_queries seeder = new table_candle_updation_status_queries(dataSource);
+    //private table_candle_updation_status_queries updator;
     private StrategyStoredProcedureCaller strategyCaller;
     public String currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
     public static Map<String, Long> symbolMap =  SymbolConfigLoader.loadSymbolMap("config/Stocks_Symbol_And_Ids.properties");
@@ -336,7 +339,7 @@ public class CandleWebSocketClient {
         WebSocketContainer container = ContainerProvider.getWebSocketContainer();
         container.connectToServer(
                 this,
-                URI.create("wss://push.truedata.in:8086?user=Trial184&password=prathamesh184")
+                URI.create("wss://push.truedata.in:8084?user=tdwsp840&password=prathamesh@840")
         );
     }
 
@@ -347,7 +350,7 @@ public class CandleWebSocketClient {
         System.out.println(currentTimeStamp + " : 🚀 Batch inserted candles in database : " + batch.size());
 
         // To update candle_updation_status table with completion status nce 5 min batch data is inserted
-        updator.update_Candle_Updation_Status(currentCandleSlot.toLocalDate(), currentCandleSlot.toLocalTime(), Constants.DB_UPDATION_STATUS_COMPLETED);
+        seeder.update_Candle_Updation_Status(currentCandleSlot.toLocalDate(), currentCandleSlot.toLocalTime(), Constants.DB_UPDATION_STATUS_COMPLETED);
     }
 
 //    Central Trading Gate

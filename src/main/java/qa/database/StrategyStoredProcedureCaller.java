@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 
 import qa.commonfuctions.Constants;
 
+
 public class StrategyStoredProcedureCaller {
     public DataSource dataSource;
 
@@ -16,6 +17,8 @@ public class StrategyStoredProcedureCaller {
 
     public StrategyStoredProcedureCaller(DataSource dataSource) {
         this.dataSource = dataSource;
+        this.tbl_Cndle_upda_status =
+                new table_candle_updation_status_queries(this.dataSource);
     }
 
     public void updateSMA12(Date tradeDate, Time candleTime) {
@@ -88,7 +91,7 @@ public class StrategyStoredProcedureCaller {
             cs.execute();
 
             System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_2_iFVG_Formation | "
-                    + " | " + tradeDate + " " + candleTime);
+                    + " | " + tradeDate + " | " + candleTime);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -135,7 +138,7 @@ public class StrategyStoredProcedureCaller {
 
     public void ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(Date tradeDate, Time candleTime) {
 
-        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(?, ?, ?)";
+        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(?, ?)";
 
         try (Connection conn = dataSource.getConnection();
              CallableStatement cs = conn.prepareCall(sql)) {
@@ -154,7 +157,7 @@ public class StrategyStoredProcedureCaller {
 
     public void ST_1_Sell_Trade_Condition_5_MACD_Histo_Validation(Date tradeDate, Time candleTime) {
 
-        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_5_MACD_Hist_Validation(?, ?, ?)";
+        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_5_MACD_Hist_Validation(?, ?)";
 
         try (Connection conn = dataSource.getConnection();
              CallableStatement cs = conn.prepareCall(sql)) {
@@ -237,6 +240,9 @@ public class StrategyStoredProcedureCaller {
 
             // Update
             tbl_Cndle_upda_status.update_All_SP_Execution_Completion_Time_for_slot(tradeDate.toLocalDate(), candleTime.toLocalTime());
+
+//            strategyCaller.ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(Date.valueOf(testcurrentCandleSlot.toLocalDate()),
+//                    Time.valueOf(testcurrentCandleSlot.toLocalTime()), "condition_2,condition_3,condition_4");
 
         } catch (Exception e) {
             e.printStackTrace();

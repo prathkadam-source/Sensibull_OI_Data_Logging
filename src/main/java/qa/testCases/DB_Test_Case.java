@@ -6,8 +6,14 @@ import qa.database.*;
 import qa.utils.ReportUtil;
 import qa.websocket.CandleWebSocketClient;
 import javax.sql.DataSource;
+import java.sql.Date;
+import java.sql.Time;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+
+import static qa.database.TrueDataFileLoader.uploadFileData;
+import static qa.truedata.TrueData_Data_From_REST_API_And_Direct_Streaming_To_DB.downloadAndUpload;
 
 public class DB_Test_Case extends BaseTest {
 
@@ -41,7 +47,15 @@ public class DB_Test_Case extends BaseTest {
         System.out.println("Starting Market Data Application...");
 
         try {
-//            uploadFileData();
+            //Old Function to upload stock text file data of 5 min candle into Database, keeping it for reference purpose
+            // uploadFileData();
+
+            //New Function : To download stock data from rst api and upload it to DB
+//            downloadAndUpload(
+//                    "260119T09:15:00",
+//                    "260119T15:40:00"
+//            );
+
             // 1️⃣ Create Database Connection Pool (HikariCP)
             DataSource dataSource = database_fuctions.getDataSource();
             System.out.println("Database connection pool initialized");
@@ -74,9 +88,9 @@ public class DB_Test_Case extends BaseTest {
             StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
             System.out.println("StrategyStoredProcedureCaller initialized");
 
-//            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-16T14:15:00");
-//            updator.upsertStatus(testcurrentCandleSlot.toLocalDate(), testcurrentCandleSlot.toLocalTime(), Constants.DB_UPDATION_STATUS_COMPLETED);
-//            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-09T13:40:00");
+//            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-19T12:30:00");
+//            strategyCaller.ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(Date.valueOf(testcurrentCandleSlot.toLocalDate()),
+//                    Time.valueOf(testcurrentCandleSlot.toLocalTime()), "condition_2,condition_3,condition_4");
 
 //            strategyCaller.updateSMA9(Date.valueOf(testcurrentCandleSlot.toLocalDate()),
 //                    Time.valueOf(testcurrentCandleSlot.toLocalTime()),

@@ -52,7 +52,7 @@ public class table_candle_updation_status_queries {
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(INSERT_TODAYS_CANDLE_SLOT_SQL)) {
 
-            conn.setAutoCommit(false);
+//            conn.setAutoCommit(false);
 
             for (LocalTime candleTime : candleTimes) {
                 ps.setDate(1, Date.valueOf(tradeDate));
@@ -63,7 +63,7 @@ public class table_candle_updation_status_queries {
             }
 
             ps.executeBatch();
-            conn.commit();
+//            conn.commit();
 
         } catch (Exception e) {
             throw e; // let caller decide (scheduler / job)
@@ -99,7 +99,7 @@ public class table_candle_updation_status_queries {
 
             int rowsUpdated = ps.executeUpdate();
 
-            conn.commit();  // ✅ THIS WAS MISSING
+//            conn.commit();  // ✅ THIS WAS MISSING
 
             if (rowsUpdated == 0) {
                 System.err.println(
@@ -124,7 +124,7 @@ public class table_candle_updation_status_queries {
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(UPDATE_ALL_SP_EXECUTION_TIME_SQL)) {
 
-             conn.setAutoCommit(false);
+//             conn.setAutoCommit(false);
 
             ps.setTime(1, Time.valueOf(LocalTime.now())); // HH:MM:SS
             ps.setDate(2, Date.valueOf(tradeDate));
@@ -132,7 +132,7 @@ public class table_candle_updation_status_queries {
 
             int rowsUpdated = ps.executeUpdate();
 
-            conn.commit();  // ✅ THIS WAS MISSING
+//            conn.commit();  // ✅ THIS WAS MISSING
 
             if (rowsUpdated == 0) {
                 System.err.println(

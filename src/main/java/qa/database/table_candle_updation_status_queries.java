@@ -5,16 +5,26 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import javax.sql.DataSource;
 import java.sql.*;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import static qa.truedata.TrueData_Data_From_REST_API_And_Direct_Streaming_To_DB.downloadAndUpload;
+
 
 public class table_candle_updation_status_queries {
 
     public DataSource dataSource;
 
-    public table_candle_updation_status_queries(DataSource dataSource) {
+    private StrategyStoredProcedureCaller strategyCaller;
+
+    public table_candle_updation_status_queries(
+            DataSource dataSource,
+            StrategyStoredProcedureCaller strategyCaller
+    ) {
         this.dataSource = dataSource;
+        this.strategyCaller = strategyCaller;
     }
+
 
     private final String UPDATE_CANDLE_DATA_UPDATION_STATUS_SQL =
             "UPDATE candle_updation_status " +
@@ -36,6 +46,14 @@ public class table_candle_updation_status_queries {
                     "    SELECT 1 FROM candle_updation_status " +
                     "    WHERE trade_date = ? AND candle_time = ? " +
                     ")";
+
+    private static final String CHECK_NULL_STATUS_SQL =
+            "SELECT " +
+                    "    COUNT(*) AS null_status_count, " +
+                    "    STRING_AGG(candle_time::text, ', ' ORDER BY candle_time) AS candle_times " +
+                    "FROM candle_updation_status " +
+                    "WHERE data_updation_status IS NULL " +
+                    "  AND trade_date = CURRENT_DATE";
 
     /**
      * Call this AFTER partition creation
@@ -150,6 +168,66 @@ public class table_candle_updation_status_queries {
                 ex.printStackTrace();
             }
         }
+    }
+
+    public void checkNullStatusAndTriggerDownload() {
+
+        LocalDate tradeDate = LocalDate.now();
+
+        List<LocalTime> candleTimes = generate5MinCandles(
+                LocalTime.of(9, 15),
+                LocalTime.of(15, 30)
+        );
+
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(CHECK_NULL_STATUS_SQL);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+
+                int nullStatusCount = rs.getInt("null_status_count");
+                String nullcandleTimes = rs.getString("candle_times");
+
+                System.out.println("🔍 Null Status Count = " + nullStatusCount);
+
+                if (nullStatusCount > 0) {
+
+                    System.out.println("⚠ Missing candle data for times: " + nullcandleTimes);
+
+                    // Build start & end time
+                    String startTime = buildDateTimeString("09:15:00");
+                    String endTime   = buildDateTimeString("15:40:00");
+
+                    System.out.println("🚀 Triggering downloadAndUpload");
+                    System.out.println("StartTime = " + startTime);
+                    System.out.println("EndTime   = " + endTime);
+
+                    // 🔥 CALL downloadAndUpload FUNCTION
+                       downloadAndUpload(startTime, endTime);
+
+                    for (LocalTime candleTime : candleTimes) {
+                        strategyCaller.call_SP_to_update_Tech_Indi_Values_of_master_candle_table_for_a_day
+                                (Date.valueOf(tradeDate), Time.valueOf(candleTime));
+                    }
+
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // =========================================================
+    // HELPER: Builds "yyMMdd'T'HH:mm:ss"
+    // Example: 260116T09:15:00
+    // =========================================================
+    private String buildDateTimeString(String time) {
+
+        LocalDate today = LocalDate.now();
+        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyMMdd");
+
+        return today.format(dateFormatter) + "T" + time;
     }
 
 }

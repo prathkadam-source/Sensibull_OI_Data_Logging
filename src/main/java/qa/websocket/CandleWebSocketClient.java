@@ -10,6 +10,8 @@ import qa.database.SQL_Query_5min_Batch_CandleInserter;
 import qa.database.table_candle_updation_status_queries;
 import qa.database.StrategyStoredProcedureCaller;
 //import qa.database.StrategyStoredProcedureCaller;
+import java.sql.Date;
+import java.sql.Time;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -37,9 +39,12 @@ public class CandleWebSocketClient {
     private Session session;
     private  SQL_Query_5min_Batch_CandleInserter inserter;
 
-    table_candle_updation_status_queries seeder = new table_candle_updation_status_queries(dataSource);
+    private StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
+
+    table_candle_updation_status_queries seeder =
+            new table_candle_updation_status_queries(dataSource, strategyCaller);
     //private table_candle_updation_status_queries updator;
-    private StrategyStoredProcedureCaller strategyCaller;
+//    private StrategyStoredProcedureCaller strategyCaller;
     public String currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
     public static Map<String, Long> symbolMap =  SymbolConfigLoader.loadSymbolMap("config/Stocks_Symbol_And_Ids.properties");
     public static List<String> symbols = new ArrayList<>(symbolMap.keySet());
@@ -280,7 +285,12 @@ public class CandleWebSocketClient {
                 this.insertDataIntoDatabase(batch, completedSlot);
 
                 //Call to stored procedure to precess the candle data and filter the stocks
-                strategyCaller.callAllStoredProcedure(completedSlot);
+                Date tradeDate  = Date.valueOf(currentCandleSlot.toLocalDate());
+                Time candleTime  = Time.valueOf(currentCandleSlot.toLocalTime());
+                strategyCaller.callAllStoredProcedure(tradeDate, candleTime);
+
+                // Update
+                seeder.update_All_SP_Execution_Completion_Time_for_slot(tradeDate.toLocalDate(), candleTime.toLocalTime());
 
                 // ---------------------------------------------
                 // 🚀 ASYNC DB BATCH INSERT (NON-BLOCKING)
@@ -363,9 +373,16 @@ public class CandleWebSocketClient {
         }
 
         if (enableEndTimeCheck && now.isAfter(endTime)) {
-            //shutdownSystem();
+
+            //to updating the master candle 5 min table data if we missed in market hours
+            if ("true".equalsIgnoreCase(prop.getProperty("Update_Master_Candle_Table_After_Market_Hours"))) {
+                System.out.println("Market closed at " + now + ". Updating the master candle 5 min table data if we missed in market hours");
+                seeder.checkNullStatusAndTriggerDownload();
+            }
+
             shutdown(); // database connection closed
             System.out.println("Market closed at " + now + ". Exiting JVM and database connection closed");
+
             TelegramBotSender.sendTelegramMessage("[" + currentTimeStamp + "] [ : Test Execution Stopped ]  - Market closed for today");
             System.exit(0); //stopping the execution
             return false;

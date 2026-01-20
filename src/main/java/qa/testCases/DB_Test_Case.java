@@ -52,8 +52,8 @@ public class DB_Test_Case extends BaseTest {
 
             //New Function : To download stock data from rst api and upload it to DB
 //            downloadAndUpload(
-//                    "260119T09:15:00",
-//                    "260119T15:40:00"
+//                    "260116T09:15:00",
+//                    "260116T15:40:00"
 //            );
 
             // 1️⃣ Create Database Connection Pool (HikariCP)
@@ -65,13 +65,18 @@ public class DB_Test_Case extends BaseTest {
             DailyPartitionInitializer.createTodayPartitions(dataSource);
             System.out.println("Daily partitions verified/created");
 
+            StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
+            System.out.println("StrategyStoredProcedureCaller initialized");
+
             // pre-conditions -2
             // 🔥 SEED 5-MIN CANDLE SLOTS (SAFE TO CALL EVERY START)
-            table_candle_updation_status_queries seeder = new table_candle_updation_status_queries(dataSource);
+            table_candle_updation_status_queries seeder =
+                    new table_candle_updation_status_queries(dataSource, strategyCaller);
             seeder.upsertTodayCandleSlots();
             System.out.println("Candle updation slots seeded for table candle_updation_status");
 
             // Used for testing , to be removed later
+//            seeder.checkNullStatusAndTriggerDownload();
 //            seeder.update_Candle_Updation_Status(LocalDate.parse("2026-01-18"),
 //                    LocalTime.parse("09:15:00"), Constants.DB_UPDATION_STATUS_COMPLETED);
 //            seeder.update_All_SP_Execution_Completion_Time_for_slot(LocalDate.parse("2026-01-18"),
@@ -81,12 +86,8 @@ public class DB_Test_Case extends BaseTest {
             SQL_Query_5min_Batch_CandleInserter inserter = new SQL_Query_5min_Batch_CandleInserter(dataSource);
             System.out.println("CandleInserter initialized");
 
-            // 2️⃣ Create Candle Inserter (DB Writer)
-            table_candle_updation_status_queries updator = new table_candle_updation_status_queries(dataSource);
-            System.out.println("CandleInserter initialized");
 
-            StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
-            System.out.println("StrategyStoredProcedureCaller initialized");
+
 
 //            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-19T12:30:00");
 //            strategyCaller.ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(Date.valueOf(testcurrentCandleSlot.toLocalDate()),

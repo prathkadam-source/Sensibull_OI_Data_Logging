@@ -13,12 +13,12 @@ import qa.commonfuctions.Constants;
 public class StrategyStoredProcedureCaller {
     public DataSource dataSource;
 
-    public table_candle_updation_status_queries tbl_Cndle_upda_status;
+//    public table_candle_updation_status_queries tbl_Cndle_upda_status;
 
     public StrategyStoredProcedureCaller(DataSource dataSource) {
         this.dataSource = dataSource;
-        this.tbl_Cndle_upda_status =
-                new table_candle_updation_status_queries(this.dataSource);
+//        this.tbl_Cndle_upda_status =
+//                new table_candle_updation_status_queries(this.dataSource);
     }
 
     public void updateSMA12(Date tradeDate, Time candleTime) {
@@ -43,6 +43,63 @@ public class StrategyStoredProcedureCaller {
     public void update_macd_26_12_9(Date tradeDate, Time candleTime) {
 
         String sql = "CALL sp_wrapper_update_macd_26_12_9(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_update_macd_26_12_9 | "
+                    + tradeDate + " " + candleTime + " | ");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void update_atr_14(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_update_atr_14(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_update_atr_14 | "
+                    + tradeDate + " " + candleTime + " | ");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void update_atr_regime(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_update_atr_regime(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_update_atr_regime | "
+                    + tradeDate + " " + candleTime + " | ");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void update_aggregated_volume(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_update_aggregated_volume(?, ?)";
 
         try (Connection conn = dataSource.getConnection();
              CallableStatement cs = conn.prepareCall(sql)) {
@@ -193,20 +250,24 @@ public class StrategyStoredProcedureCaller {
         }
     }
 
-    public void callAllStoredProcedure(LocalDateTime currentCandleSlot) {
+//    public void callAllStoredProcedure(LocalDateTime currentCandleSlot) {
+    public void callAllStoredProcedure(Date tradeDate, Time candleTime) {
 
-        Date tradeDate  = Date.valueOf(currentCandleSlot.toLocalDate());
-        Time candleTime  = Time.valueOf(currentCandleSlot.toLocalTime());
+//        Date tradeDate  = Date.valueOf(currentCandleSlot.toLocalDate());
+//        Time candleTime  = Time.valueOf(currentCandleSlot.toLocalTime());
 
         try {
             // Strictly do not change below sequence of SP execution
-            // TODO - Add Steps details andong with logic and table name for easy understanding
+            // TODO - Add Steps details along with logic and table name for easy understanding
 
             // Step 1 :
             //This is precondition before starting actual validation
             // After getting 5 min candle data from vendor ,
             // Calculate technical indicator values for sma_12, ema 12 etc and update th master_candle table
             this.update_macd_26_12_9(tradeDate,candleTime);
+            this.update_atr_14(tradeDate,candleTime);
+            this.update_atr_regime(tradeDate,candleTime);
+            this.update_aggregated_volume(tradeDate,candleTime);
 
             // Step 2 :
             // In This, we are stopping time slot for which price has closed above their buy FVG block for "condition_2,condition_3,condition_4"
@@ -239,10 +300,26 @@ public class StrategyStoredProcedureCaller {
             this.ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(tradeDate,candleTime);
 
             // Update
-            tbl_Cndle_upda_status.update_All_SP_Execution_Completion_Time_for_slot(tradeDate.toLocalDate(), candleTime.toLocalTime());
+//            tbl_Cndle_upda_status.update_All_SP_Execution_Completion_Time_for_slot(tradeDate.toLocalDate(), candleTime.toLocalTime());
 
-//            strategyCaller.ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(Date.valueOf(testcurrentCandleSlot.toLocalDate()),
-//                    Time.valueOf(testcurrentCandleSlot.toLocalTime()), "condition_2,condition_3,condition_4");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void call_SP_to_update_Tech_Indi_Values_of_master_candle_table_for_a_day(Date tradeDate, Time candleTime) {
+
+        try {
+
+            // Step 1 :
+            //This is precondition before starting actual validation
+            // After getting 5 min candle data from vendor ,
+            // Calculate technical indicator values for sma_12, ema 12 etc and update th master_candle table
+            this.update_macd_26_12_9(tradeDate,candleTime);
+            this.update_atr_14(tradeDate,candleTime);
+            this.update_atr_regime(tradeDate,candleTime);
+            this.update_aggregated_volume(tradeDate,candleTime);
 
         } catch (Exception e) {
             e.printStackTrace();

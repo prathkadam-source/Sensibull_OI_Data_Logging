@@ -109,7 +109,7 @@ public class StrategyStoredProcedureCaller {
 
             cs.execute();
 
-            System.out.println("✅ sp_wrapper_update_macd_26_12_9 | "
+            System.out.println("✅ sp_wrapper_update_aggregated_volume | "
                     + tradeDate + " " + candleTime + " | ");
         } catch (Exception e) {
             e.printStackTrace();
@@ -212,6 +212,25 @@ public class StrategyStoredProcedureCaller {
         }
     }
 
+    public void ST_1_update_trade_rating_for_condition_5_stocks(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_ST_1_update_trade_rating_for_condition_5_stocks(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_update_trade_rating_for_condition_5_stocks | "
+                    + tradeDate + " " + candleTime + " | ");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     public void ST_1_Sell_Trade_Condition_5_MACD_Histo_Validation(Date tradeDate, Time candleTime) {
 
         String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_5_MACD_Hist_Validation(?, ?)";
@@ -225,6 +244,25 @@ public class StrategyStoredProcedureCaller {
             cs.execute();
 
             System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_5_MACD_Hist_Validation | "
+                    + tradeDate + " " + candleTime + " | " );
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void execute_all_technical_indicators(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_execute_all_technical_indicators(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_execute_all_technical_indicators | "
                     + tradeDate + " " + candleTime + " | " );
         } catch (Exception e) {
             e.printStackTrace();
@@ -264,10 +302,11 @@ public class StrategyStoredProcedureCaller {
             //This is precondition before starting actual validation
             // After getting 5 min candle data from vendor ,
             // Calculate technical indicator values for sma_12, ema 12 etc and update th master_candle table
-            this.update_macd_26_12_9(tradeDate,candleTime);
-            this.update_atr_14(tradeDate,candleTime);
-            this.update_atr_regime(tradeDate,candleTime);
-            this.update_aggregated_volume(tradeDate,candleTime);
+            this.execute_all_technical_indicators(tradeDate,candleTime);
+            //            this.update_macd_26_12_9(tradeDate,candleTime);
+            //            this.update_atr_14(tradeDate,candleTime);
+            //            this.update_atr_regime(tradeDate,candleTime);
+            //            this.update_aggregated_volume(tradeDate,candleTime);
 
             // Step 2 :
             // In This, we are stopping time slot for which price has closed above their buy FVG block for "condition_2,condition_3,condition_4"
@@ -281,6 +320,7 @@ public class StrategyStoredProcedureCaller {
             // Step 4 :
             // In this, we are starting last condition first , executing condition 5
             this.ST_1_Sell_Trade_Condition_5_MACD_Histo_Validation(tradeDate,candleTime);
+            this.ST_1_update_trade_rating_for_condition_5_stocks(tradeDate,candleTime);
 
             //Step 5 :
             // In this, calculation supertrend for completed time slot , selection slot with 'condition_5' and status is 'completed'
@@ -316,10 +356,11 @@ public class StrategyStoredProcedureCaller {
             //This is precondition before starting actual validation
             // After getting 5 min candle data from vendor ,
             // Calculate technical indicator values for sma_12, ema 12 etc and update th master_candle table
-            this.update_macd_26_12_9(tradeDate,candleTime);
-            this.update_atr_14(tradeDate,candleTime);
-            this.update_atr_regime(tradeDate,candleTime);
-            this.update_aggregated_volume(tradeDate,candleTime);
+//            this.update_macd_26_12_9(tradeDate,candleTime);
+//            this.update_atr_14(tradeDate,candleTime);
+//            this.update_atr_regime(tradeDate,candleTime);
+//            this.update_aggregated_volume(tradeDate,candleTime);
+            this.execute_all_technical_indicators(tradeDate,candleTime);
 
         } catch (Exception e) {
             e.printStackTrace();

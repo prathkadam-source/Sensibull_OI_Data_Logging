@@ -276,11 +276,6 @@ public class CandleWebSocketClient {
                 // 🔄 Copy buffer for DB thread
                 final List<Candle> batch = new ArrayList<>(candleBuffer.values());
 
-                // 🧹 Reset ingestion state IMMEDIATELY
-                receivedCount.set(0);
-                candleBuffer.clear();
-                currentCandleSlot = null;
-
                 // UPSERT all 5 min candles data into database
                 this.insertDataIntoDatabase(batch, completedSlot);
 
@@ -291,6 +286,11 @@ public class CandleWebSocketClient {
 
                 // Update
                 seeder.update_All_SP_Execution_Completion_Time_for_slot(tradeDate.toLocalDate(), candleTime.toLocalTime());
+
+                // 🧹 Reset ingestion state IMMEDIATELY
+                receivedCount.set(0);
+                candleBuffer.clear();
+                currentCandleSlot = null;
 
                 // ---------------------------------------------
                 // 🚀 ASYNC DB BATCH INSERT (NON-BLOCKING)
@@ -340,8 +340,8 @@ public class CandleWebSocketClient {
         currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
 
         System.out.println("[" + currentTimeStamp + " : ❌ WebSocket closed: " + reason );
-        TelegramBotSender.sendTelegramMessage(
-                "[" + currentTimeStamp + "] [ : Test Execution Failed] Execution Stopped - " + reason);
+//        TelegramBotSender.sendTelegramMessage(
+//                "[" + currentTimeStamp + "] [ : Test Execution Failed] Execution Stopped - " + reason);
     }
 
     // ===================== CONNECT =====================
@@ -406,7 +406,11 @@ public class CandleWebSocketClient {
 
                 if (activeAlerts.add(FeedAlertType.FULL_SILENCE)) {
                     try {
-                        TelegramBotSender.sendTelegramMessage(
+//                        TelegramBotSender.sendTelegramMessage(
+//                                "[" + currentTimeStamp + "] ❌ TrueData FEED DOWN\n" +
+//                                        "No heartbeat or bar data for 30+ seconds.\n" +
+//                                "Execution stopped." );
+                        System.out.println(
                                 "[" + currentTimeStamp + "] ❌ TrueData FEED DOWN\n" +
                                         "No heartbeat or bar data for 30+ seconds.\n" +
                                         "Execution stopped."

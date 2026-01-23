@@ -12,12 +12,11 @@ import qa.database.StrategyStoredProcedureCaller;
 //import qa.database.StrategyStoredProcedureCaller;
 import java.sql.Date;
 import java.sql.Time;
+import java.time.*;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import java.net.URI;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -81,6 +80,9 @@ public class CandleWebSocketClient {
     private final ScheduledExecutorService feedMonitor = Executors.newSingleThreadScheduledExecutor();
     private final AtomicBoolean barMonitoringStarted = new AtomicBoolean(false);
     private final AtomicBoolean reconnectInProgress = new AtomicBoolean(false);
+
+    //    Defer Reconnect Instead of Skipping It
+    private final AtomicBoolean reconnectDeferred = new AtomicBoolean(false);
 
     // </editor-fold>
 
@@ -420,7 +422,8 @@ public class CandleWebSocketClient {
                     }
 
                     // 🔁 Reconnect ONCE
-                    reconnectWebSocketOnce("FULL_SILENCE");
+//                    reconnectWebSocketOnce("FULL_SILENCE");
+                    reconnectWebSocketSafely("FULL_SILENCE");
                 }
                 return; // strongest alert wins
             }
@@ -447,6 +450,23 @@ public class CandleWebSocketClient {
             // SAFETY NET: never allow scheduler thread to crash
             e.printStackTrace();
         }
+    }
+
+    private void reconnectWebSocketSafely(String reason) {
+        long now = System.currentTimeMillis();
+
+        if (isInBarBoundaryWindow(now)) {
+            if (reconnectDeferred.compareAndSet(false, true)) {
+                System.out.println(
+                        "[RECONNECT-DEFERRED] " + reason +
+                                " | Inside 5-min boundary window. Will retry after bar close."
+                );
+            }
+            return;
+        }
+
+        reconnectDeferred.set(false);
+        reconnectWebSocketOnce(reason);
     }
 
     private void reconnectWebSocketOnce(String reason) {
@@ -476,6 +496,25 @@ public class CandleWebSocketClient {
             e.printStackTrace();
         }
     }
+
+    //Define a 5-Minute Boundary Guard
+    //    Example blocked windows:
+    //            14:34:45 → 14:35:05
+    //            14:39:45 → 14:40:05
+    private boolean isInBarBoundaryWindow(long nowMillis) {
+        ZonedDateTime now = Instant.ofEpochMilli(nowMillis)
+                .atZone(ZoneId.of("Asia/Kolkata"));
+
+        int second = now.getSecond();
+        int minute = now.getMinute();
+
+        // 5-min boundary minute
+        boolean isBoundaryMinute = (minute % 5 == 0);
+
+        // Block reconnect from :45 before to :05 after
+        return isBoundaryMinute && (second >= 45 || second <= 5);
+    }
+
 
     private void sendRecoveryIfNeeded() {
         synchronized (alertLock) {

@@ -8,6 +8,10 @@ import java.sql.*;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
 import static qa.truedata.TrueData_Data_From_REST_API_And_Direct_Streaming_To_DB.downloadAndUpload;
 
 
@@ -203,12 +207,19 @@ public class table_candle_updation_status_queries {
                     System.out.println("EndTime   = " + endTime);
 
                     // 🔥 CALL downloadAndUpload FUNCTION
-                       downloadAndUpload(startTime, endTime);
+                    //   downloadAndUpload(startTime, endTime);
+                    // 🔒 HARD BLOCK until download fully finishes
+                    // Issue was , stock data was downloading, and we are starting the stored procedures
+                    downloadAndUploadBlocking(startTime, endTime);
+
+                    System.out.println("✅ downloadAndUpload COMPLETED");
+
 
                     for (LocalTime candleTime : candleTimes) {
                         strategyCaller.call_SP_to_update_Tech_Indi_Values_of_master_candle_table_for_a_day
                                 (Date.valueOf(tradeDate), Time.valueOf(candleTime));
                     }
+                    System.out.println("🏁 Indicator recomputation completed");
 
                 }
             }
@@ -216,6 +227,24 @@ public class table_candle_updation_status_queries {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    public void downloadAndUploadBlocking(String startTime, String endTime) throws Exception {
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+
+        Future<?> future = executor.submit(() -> {
+            try {
+                downloadAndUpload(startTime, endTime);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        // ⛔ BLOCK until fully complete
+        future.get();
+
+        executor.shutdown();
     }
 
     // =========================================================

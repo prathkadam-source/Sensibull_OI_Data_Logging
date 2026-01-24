@@ -305,6 +305,84 @@ public class StrategyStoredProcedureCaller {
         }
     }
 
+    public void ST_1_Condition_5_B_Price_Closed_Below_Sell_FVG(Date tradeDate, Time candleTime, String filter_condition) {
+
+        String sql = "CALL sp_wrapper_ST_1_Condition_5_B_Price_Closed_Below_Sell_FVG(?, ?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+            cs.setString(3, filter_condition);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_Condition_5_B_Price_Closed_Below_Sell_FVG | "
+                    + tradeDate + " " + candleTime + " | " + filter_condition);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void ST_1_Condition_5_C_Price_Closed_Below_Buy_FVG(Date tradeDate, Time candleTime, String filter_condition) {
+
+        String sql = "CALL sp_wrapper_ST_1_Condition_5_C_Price_Closed_Below_Buy_FVG(?, ?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+            cs.setString(3, filter_condition);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_Condition_5_C_Price_Closed_Below_Buy_FVG | "
+                    + tradeDate + " " + candleTime + " | " + filter_condition);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void ST_1_Condition_5_D_Mark_Completion_Status(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_ST_1_Condition_5_D_Mark_Completion_Status(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_Condition_5_D_Mark_Completion_Status | "
+                    + tradeDate + " " + candleTime + " | " );
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void ST_1_Condition_5_F_Partial_Completion_Status(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_ST_1_Condition_5_F_Partial_Completion_Status(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_Condition_5_F_Partial_Completion_Status | "
+                    + tradeDate + " " + candleTime + " | " );
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     public void execute_all_technical_indicators(Date tradeDate, Time candleTime) {
 
         String sql = "CALL sp_wrapper_execute_all_technical_indicators(?, ?)";
@@ -356,7 +434,10 @@ public class StrategyStoredProcedureCaller {
             // Step 1 :
             //This is precondition before starting actual validation
             // After getting 5 min candle data from vendor ,
-            // Calculate technical indicator values for sma_12, ema 12 etc and update th master_candle table
+            // calling 3 SP's currently - update date 24 Jan 26
+            //1. sp_wrapper_update_buy_and_sell_fvg_for_slot
+            //2. sp_wrapper_update_macd_26_12_9
+            //3. sp_wrapper_update_supertrnd_values_of_master_candle_table
             this.execute_all_technical_indicators(tradeDate,candleTime);
             //            this.update_buy_and_sell_fvg_for_slot(tradeDate,candleTime);
             //            this.update_macd_26_12_9(tradeDate,candleTime);
@@ -366,7 +447,14 @@ public class StrategyStoredProcedureCaller {
 
             // Step 2 :
             // In This, we are stopping time slot for which price has closed above their buy FVG block for "condition_2,condition_3,condition_4"
-            this.ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(tradeDate,candleTime, "condition_2,condition_3,condition_4");
+            // TODO : need to update sp to check cndt_validation_status as 'partial completed ' along with 'continue'
+            // as we added 'condition_5' in validation
+            this.ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(tradeDate,candleTime, "condition_2,condition_3,condition_4,condition_5");
+
+            // Step 3 :
+            this.ST_1_Condition_5_B_Price_Closed_Below_Sell_FVG(tradeDate,candleTime, "condition_4");
+            this.ST_1_Condition_5_C_Price_Closed_Below_Buy_FVG(tradeDate,candleTime,"condition_4");
+            this.ST_1_Condition_5_D_Mark_Completion_Status(tradeDate,candleTime);
 
             // Step 3 :
             // In this, validation for condition 4 , Retesting_Of_iFVG_Block
@@ -378,13 +466,19 @@ public class StrategyStoredProcedureCaller {
             // Step 4 :
             // In this, we are starting last condition first , executing condition 5
             this.ST_1_Sell_Trade_Condition_5_MACD_Histo_Validation(tradeDate,candleTime);
+            this.ST_1_Condition_5_B_Price_Closed_Below_Sell_FVG(tradeDate,candleTime, "condition_5");
+            this.ST_1_Condition_5_C_Price_Closed_Below_Buy_FVG(tradeDate,candleTime,"condition_5");
+            this.ST_1_Condition_5_F_Partial_Completion_Status(tradeDate,candleTime);
+
             //as of now not using ATR and volume , as it is not giving right signal hence commenting out below function
             //this.ST_1_update_trade_rating_for_condition_5_stocks(tradeDate,candleTime);
 
             //Step 5 :
             // In this, calculation supertrend for completed time slot , selection slot with 'condition_5' and status is 'completed'
             // so in final data, we can segregate received alert stocks on basis of supertrend up and down
-            this.update_Supertrnd_Values_For_Stocks_Passed_All_Filter_Conditions(tradeDate,candleTime);
+            // Not required now as we are updating data directly into master_candle table
+            // update date : 24 Jan 26
+//            this.update_Supertrnd_Values_For_Stocks_Passed_All_Filter_Conditions(tradeDate,candleTime);
 
             //Step 6 :
             //In this, validation for condition 3 , Price_Closing_Below_SMA

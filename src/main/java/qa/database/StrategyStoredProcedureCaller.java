@@ -230,6 +230,42 @@ public class StrategyStoredProcedureCaller {
             e.printStackTrace();
         }
     }
+    public void ST_1_Sell_Trade_Condition_4_B_verify_sell_FVG_exist(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_4_B_verify_sell_FVG_exist(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_4_B_verify_sell_FVG_exist | "
+                    + tradeDate + " " + candleTime + " | ");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+    public void ST_1_Sell_Trade_Condition_4_C_verify_buy_FVG_exist(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_4_C_verify_buy_FVG_exist(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_4_C_verify_buy_FVG_exist | "
+                    + tradeDate + " " + candleTime + " | ");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
 
     public void ST_1_update_trade_rating_for_condition_5_stocks(Date tradeDate, Time candleTime) {
 
@@ -336,11 +372,14 @@ public class StrategyStoredProcedureCaller {
             // In this, validation for condition 4 , Retesting_Of_iFVG_Block
             // where is price high is >= buy FVG
             this.ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(tradeDate,candleTime);
+            this.ST_1_Sell_Trade_Condition_4_B_verify_sell_FVG_exist(tradeDate,candleTime);
+            this.ST_1_Sell_Trade_Condition_4_C_verify_buy_FVG_exist(tradeDate,candleTime);
 
             // Step 4 :
             // In this, we are starting last condition first , executing condition 5
             this.ST_1_Sell_Trade_Condition_5_MACD_Histo_Validation(tradeDate,candleTime);
-            this.ST_1_update_trade_rating_for_condition_5_stocks(tradeDate,candleTime);
+            //as of now not using ATR and volume , as it is not giving right signal hence commenting out below function
+            //this.ST_1_update_trade_rating_for_condition_5_stocks(tradeDate,candleTime);
 
             //Step 5 :
             // In this, calculation supertrend for completed time slot , selection slot with 'condition_5' and status is 'completed'

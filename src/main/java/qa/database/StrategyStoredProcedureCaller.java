@@ -116,6 +116,25 @@ public class StrategyStoredProcedureCaller {
         }
     }
 
+    public void update_buy_and_sell_fvg_for_slot(Date tradeDate, Time candleTime) {
+
+        String sql = "CALL sp_wrapper_update_buy_and_sell_fvg_for_slot(?, ?)";
+
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+            System.out.println("✅ sp_wrapper_update_buy_and_sell_fvg_for_slot | "
+                    + tradeDate + " " + candleTime + " | ");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     public void ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(Date tradeDate, Time candleTime) {
 
         String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(?, ?)";
@@ -303,6 +322,7 @@ public class StrategyStoredProcedureCaller {
             // After getting 5 min candle data from vendor ,
             // Calculate technical indicator values for sma_12, ema 12 etc and update th master_candle table
             this.execute_all_technical_indicators(tradeDate,candleTime);
+            //            this.update_buy_and_sell_fvg_for_slot(tradeDate,candleTime);
             //            this.update_macd_26_12_9(tradeDate,candleTime);
             //            this.update_atr_14(tradeDate,candleTime);
             //            this.update_atr_regime(tradeDate,candleTime);

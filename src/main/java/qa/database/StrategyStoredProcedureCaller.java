@@ -452,8 +452,13 @@ public class StrategyStoredProcedureCaller {
             this.ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(tradeDate,candleTime, "condition_2,condition_3,condition_4,condition_5");
 
             // Step 3 :
+            this.ST_1_Condition_5_B_Price_Closed_Below_Sell_FVG(tradeDate,candleTime, "condition_5");
+            this.ST_1_Condition_5_C_Price_Closed_Below_Buy_FVG(tradeDate,candleTime,"condition_5");
+            this.ST_1_Condition_5_F_Partial_Completion_Status(tradeDate,candleTime);
+
             this.ST_1_Condition_5_B_Price_Closed_Below_Sell_FVG(tradeDate,candleTime, "condition_4");
             this.ST_1_Condition_5_C_Price_Closed_Below_Buy_FVG(tradeDate,candleTime,"condition_4");
+
             this.ST_1_Condition_5_D_Mark_Completion_Status(tradeDate,candleTime);
 
             // Step 3 :

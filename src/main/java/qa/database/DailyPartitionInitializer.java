@@ -90,4 +90,45 @@ public class DailyPartitionInitializer {
                     "Failed to create partition: " + partitionTable, e);
         }
     }
+
+    public static void createPartitionsForDate(
+            DataSource dataSource,
+            LocalDate tradeDate
+    ) {
+
+        LocalDate nextDay = tradeDate.plusDays(1);
+        String suffix = tradeDate.format(TABLE_FMT);
+
+        createPartitionIfNotExists(
+                dataSource,
+                "master_candle",
+                "master_candle_" + suffix,
+                tradeDate,
+                nextDay
+        );
+
+        createPartitionIfNotExists(
+                dataSource,
+                "candle_updation_status",
+                "candle_updation_status_" + suffix,
+                tradeDate,
+                nextDay
+        );
+
+        createPartitionIfNotExists(
+                dataSource,
+                "sp_execution_log",
+                "sp_execution_log_" + suffix,
+                tradeDate,
+                nextDay
+        );
+
+        createPartitionIfNotExists(
+                dataSource,
+                "strategy_1_sell_trades",
+                "strategy_1_sell_trades_" + suffix,
+                tradeDate,
+                nextDay
+        );
+    }
 }

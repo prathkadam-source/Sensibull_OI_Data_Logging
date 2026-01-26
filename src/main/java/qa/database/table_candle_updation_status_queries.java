@@ -247,6 +247,158 @@ public class table_candle_updation_status_queries {
         executor.shutdown();
     }
 
+     //This function is used to download data form backdates and process it to give stocks alerts for those days
+
+    public void backfillDataAndRecomputeIndicators(LocalDate startDate,LocalDate endDate) throws Exception {
+
+        List<LocalTime> candleTimes = generate5MinCandles(
+                LocalTime.of(9, 15),
+                LocalTime.of(15, 30)
+        );
+
+        for (LocalDate tradeDate = startDate;
+             !tradeDate.isAfter(endDate);
+             tradeDate = tradeDate.plusDays(1)) {
+
+            // 🚫 Skip weekends
+            if (tradeDate.getDayOfWeek().getValue() >= 6) {
+                System.out.println("⏭ Skipping weekend: " + tradeDate);
+                continue;
+            }
+
+            System.out.println("\n📅 Processing trade date: " + tradeDate);
+
+            // 1️⃣ Create partitions for this trade date
+            DailyPartitionInitializer.createPartitionsForDate(
+                    dataSource,
+                    tradeDate
+            );
+
+            // 2️⃣ Download data DAY-BY-DAY
+            String startTime = buildDateTimeString(tradeDate, "09:15:00");
+            String endTime   = buildDateTimeString(tradeDate, "15:40:00");
+
+//            System.out.println("⬇ Downloading data from TrueData");
+//            downloadAndUploadBlocking(startTime, endTime);
+//            System.out.println("✅ Download completed");
+
+            // 3️⃣ Only proceed if data exists
+            if (!isMasterCandleDataPresent(tradeDate)) {
+                System.out.println("⚠ No data in master_candle for " + tradeDate +
+                        ", skipping indicator computation");
+                continue;
+            }
+
+            // 4️⃣ Run all indicators SPs
+            for (LocalTime candleTime : candleTimes) {
+                strategyCaller.callAllStoredProcedure(
+                        Date.valueOf(tradeDate),
+                        Time.valueOf(candleTime)
+                );
+            }
+
+            System.out.println("🏁 Indicator recomputation completed for " + tradeDate);
+        }
+    }
+
+//    public void backfillDataAndRecomputeIndicators(LocalDate startDate,LocalDate endDate) throws Exception {
+//
+//        List<LocalTime> candleTimes = generate5MinCandles(
+//                LocalTime.of(9, 15),
+//                LocalTime.of(15, 30)
+//        );
+//
+//        for (LocalDate tradeDate = startDate;
+//             !tradeDate.isAfter(endDate);
+//             tradeDate = tradeDate.plusDays(1)) {
+//
+//            // 🚫 Skip weekends
+//            if (tradeDate.getDayOfWeek().getValue() >= 6) {
+//                System.out.println("⏭ Skipping weekend: " + tradeDate);
+//                continue;
+//            }
+//
+//            System.out.println("\n📅 Processing trade date: " + tradeDate);
+//
+//            // 1️⃣ Create partitions
+//            DailyPartitionInitializer.createPartitionsForDate(
+//                    dataSource,
+//                    tradeDate
+//            );
+//
+//            // 2️⃣ Download data
+//            String startTime = buildDateTimeString(tradeDate, "09:15:00");
+//            String endTime   = buildDateTimeString(tradeDate, "15:40:00");
+//
+////            System.out.println("⬇ Downloading data from TrueData");
+////            downloadAndUploadBlocking(startTime, endTime);
+////            System.out.println("✅ Download completed");
+//
+//            // 3️⃣ Check data
+//            if (!isMasterCandleDataPresent(tradeDate)) {
+//                System.out.println("⚠ No data in master_candle for " + tradeDate +
+//                        ", skipping indicator computation");
+//                continue;
+//            }
+//
+//            // 4️⃣ Run SPs candle-wise
+//            int candleCounter = 0;
+//            for (LocalTime candleTime : candleTimes) {
+//
+//                strategyCaller.callAllStoredProcedure(
+//                        Date.valueOf(tradeDate),
+//                        Time.valueOf(candleTime)
+//                );
+//
+//                candleCounter++;
+//
+//                // 🧊 Optional micro cool-down every 25 candles
+//                if (candleCounter % 25 == 0) {
+//                    try {
+//                        Thread.sleep(2000); // 2000 ms
+//                    } catch (InterruptedException ie) {
+//                        Thread.currentThread().interrupt();
+//                        throw new RuntimeException("Backfill interrupted", ie);
+//                    }
+//                }
+//            }
+//
+//            System.out.println("🏁 Indicator recomputation completed for " + tradeDate);
+//
+//            // 🧊🧊 BIG cool-down after one full trading day
+//            try {
+//                System.out.println("🧊 Cooling down JVM & DB after " + tradeDate);
+//                System.gc();              // hint GC (ok for batch jobs)
+//                Thread.sleep(5000);       // 5 seconds (tune if needed)
+//            } catch (InterruptedException ie) {
+//                Thread.currentThread().interrupt();
+//                throw new RuntimeException("Backfill interrupted during cooldown", ie);
+//            }
+//        }
+//    }
+
+    private boolean isMasterCandleDataPresent(LocalDate tradeDate) {
+
+        String sql =
+                "SELECT 1 " +
+                        "FROM master_candle " +
+                        "WHERE trade_date = ? " +
+                        "LIMIT 1";
+
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setDate(1, Date.valueOf(tradeDate));
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
     // =========================================================
     // HELPER: Builds "yyMMdd'T'HH:mm:ss"
     // Example: 260116T09:15:00
@@ -259,4 +411,11 @@ public class table_candle_updation_status_queries {
         return today.format(dateFormatter) + "T" + time;
     }
 
+    private String buildDateTimeString(LocalDate date, String time) {
+
+        DateTimeFormatter dateFormatter =
+                DateTimeFormatter.ofPattern("yyMMdd");
+
+        return date.format(dateFormatter) + "T" + time;
+    }
 }

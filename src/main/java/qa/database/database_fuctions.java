@@ -24,8 +24,10 @@ public class database_fuctions {
         config.setPassword("Pra!hamesh200287");
 
         // 🚀 Performance tuning
-        config.setMaximumPoolSize(10);       // Enough for batch inserts
-        config.setMinimumIdle(2);
+//        config.setMaximumPoolSize(10);       // Enough for batch inserts
+//        config.setMinimumIdle(2);
+        config.setMaximumPoolSize(30);       // Enough for batch inserts
+        config.setMinimumIdle(5);
         config.setIdleTimeout(600_000);       // 10 minutes
         config.setConnectionTimeout(30_000);  // 30 seconds
         config.setMaxLifetime(1_800_000);     // 30 minutes

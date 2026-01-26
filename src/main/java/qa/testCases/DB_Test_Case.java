@@ -86,7 +86,14 @@ public class DB_Test_Case extends BaseTest {
             SQL_Query_5min_Batch_CandleInserter inserter = new SQL_Query_5min_Batch_CandleInserter(dataSource);
             System.out.println("CandleInserter initialized");
 
-
+            // Update data for back dates
+//            LocalDate endDate   = LocalDate.now();
+//            LocalDate startDate = endDate.minusMonths(3);
+//            LocalDate startDate = LocalDate.of(2025, 12, 18);
+//            LocalDate endDate   = LocalDate.of(2026, 1, 22);
+//            LocalDate startDate = LocalDate.of(2026, 1, 23);
+//            LocalDate endDate   = LocalDate.of(2026, 1, 24);
+//            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
 
 
 //            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-19T12:30:00");

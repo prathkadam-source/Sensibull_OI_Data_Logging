@@ -132,12 +132,6 @@ public class table_candle_updation_status_queries {
 
         } catch (Exception e) {
             e.printStackTrace();
-            // rollback must be explicit
-            try (Connection conn = dataSource.getConnection()) {
-                conn.rollback();
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
         }
     }
 
@@ -165,12 +159,6 @@ public class table_candle_updation_status_queries {
 
         } catch (Exception e) {
             e.printStackTrace();
-            // rollback must be explicit
-            try (Connection conn = dataSource.getConnection()) {
-                conn.rollback();
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
         }
     }
 
@@ -210,10 +198,9 @@ public class table_candle_updation_status_queries {
                     //   downloadAndUpload(startTime, endTime);
                     // 🔒 HARD BLOCK until download fully finishes
                     // Issue was , stock data was downloading, and we are starting the stored procedures
-                    downloadAndUploadBlocking(startTime, endTime);
+                    downloadAndUploadBlocking(tradeDate, startTime, endTime);
 
                     System.out.println("✅ downloadAndUpload COMPLETED");
-
 
                     for (LocalTime candleTime : candleTimes) {
                         strategyCaller.call_SP_to_update_Tech_Indi_Values_of_master_candle_table_for_a_day
@@ -229,27 +216,66 @@ public class table_candle_updation_status_queries {
         }
     }
 
-    public void downloadAndUploadBlocking(String startTime, String endTime) throws Exception {
+    // Having issue in below function as downloading is still in progress, and we are starting the validation
+    // hence validation is not proper as data is not completely downloaded
+    // hence commenting out the function
 
-        ExecutorService executor = Executors.newSingleThreadExecutor();
-
-        Future<?> future = executor.submit(() -> {
-            try {
-                downloadAndUpload(startTime, endTime);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        });
-
-        // ⛔ BLOCK until fully complete
-        future.get();
-
-        executor.shutdown();
-    }
+//    public void downloadAndUploadBlocking(String startTime, String endTime) throws Exception {
+//
+//        ExecutorService executor = Executors.newSingleThreadExecutor();
+//
+//        Future<?> future = executor.submit(() -> {
+//            try {
+//                downloadAndUpload(startTime, endTime);
+//            } catch (Exception e) {
+//                throw new RuntimeException(e);
+//            }
+//        });
+//
+//        // ⛔ BLOCK until fully complete
+//        future.get();
+//
+//        executor.shutdown();
+//    }
 
      //This function is used to download data form backdates and process it to give stocks alerts for those days
 
-    public void backfillDataAndRecomputeIndicators(LocalDate startDate,LocalDate endDate) throws Exception {
+    public void downloadAndUploadBlocking( LocalDate tradeDate,String startTime, String endTime) throws Exception {
+
+        System.out.println("⬇ Starting downloadAndUpload (BLOCKING)");
+
+        // 🔒 This MUST NOT return until all streaming is done
+        downloadAndUpload(startTime, endTime);
+
+        // ✅ Mark DB status AFTER download is 100% done
+        markAllCandleSlotsCompleted(tradeDate);
+
+        System.out.println("✅ downloadAndUpload FULLY COMPLETED");
+    }
+
+    public void markAllCandleSlotsCompleted(LocalDate tradeDate) {
+
+        String sql =
+                "UPDATE candle_updation_status " +
+                        "SET data_updation_status = 'COMPLETED', " +
+                        "    data_updation_time_for_slot = CURRENT_TIME " +
+                        "WHERE trade_date = ? " +
+                        "AND data_updation_status IS NULL";
+
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setDate(1, Date.valueOf(tradeDate));
+            int updated = ps.executeUpdate();
+
+            System.out.println("✅ Marked " + updated + " candle slots as COMPLETED");
+
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to mark candle slots completed", e);
+        }
+    }
+
+    public void backfillDataAndRecomputeIndicators( LocalDate startDate,LocalDate endDate) throws Exception {
 
         List<LocalTime> candleTimes = generate5MinCandles(
                 LocalTime.of(9, 15),
@@ -278,9 +304,9 @@ public class table_candle_updation_status_queries {
             String startTime = buildDateTimeString(tradeDate, "09:15:00");
             String endTime   = buildDateTimeString(tradeDate, "15:40:00");
 
-//            System.out.println("⬇ Downloading data from TrueData");
-//            downloadAndUploadBlocking(startTime, endTime);
-//            System.out.println("✅ Download completed");
+            System.out.println("⬇ Downloading data from TrueData");
+            downloadAndUploadBlocking(startDate,startTime, endTime);
+            System.out.println("✅ Download completed");
 
             // 3️⃣ Only proceed if data exists
             if (!isMasterCandleDataPresent(tradeDate)) {

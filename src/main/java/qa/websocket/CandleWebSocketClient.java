@@ -84,14 +84,21 @@ public class CandleWebSocketClient {
     //    Defer Reconnect Instead of Skipping It
     private final AtomicBoolean reconnectDeferred = new AtomicBoolean(false);
 
+    private final ExecutorService reconnectExecutor =
+            Executors.newSingleThreadExecutor();
+
+    // Backoff control
+    private final AtomicInteger reconnectAttempts = new AtomicInteger(0);
+    private static final int MAX_BACKOFF_SECONDS = 60;
+
     // </editor-fold>
 
     // <editor-fold desc="Start and End time execution flag">
 //    private  AtomicBoolean tradingActive = new AtomicBoolean(Boolean.parseBoolean(prop.getProperty("Trading_Active", "true")));
     private  boolean enableStartTimeCheck = "true".equalsIgnoreCase(prop.getProperty("Start_Loop_At_Specific_Time", "false"));
-    private  boolean enableEndTimeCheck = "true".equalsIgnoreCase(prop.getProperty("Break_For_Loop_After_3_40_PM", "false"));
+    private  boolean enableEndTimeCheck = "true".equalsIgnoreCase(prop.getProperty("Break_For_Loop_After_4_15_PM", "false"));
     private  LocalTime startTime = LocalTime.parse(prop.getProperty("Start_Time", "09:15:25"));
-    private  LocalTime endTime= LocalTime.parse(prop.getProperty("End_Time", "15:40:00"));
+    private  LocalTime endTime= LocalTime.parse(prop.getProperty("End_Time", "16:15:00"));
     // </editor-fold>
 
     public CandleWebSocketClient(
@@ -131,54 +138,6 @@ public class CandleWebSocketClient {
                 TimeUnit.SECONDS
         );
     }
-    // </editor-fold>
-
-    // <editor-fold desc="ON MESSAGE">
-//    // ===================== ON MESSAGE =====================
-//    @OnMessage
-//    public void onMessage(String message) {
-//        System.out.println("📩 Message: " + message);
-//
-//        try {
-//            JSONObject json = new JSONObject(message);
-//
-//            // Process only 5-min candle messages
-//            if (!json.has("bar5min")) {
-//                return;
-//            }
-//
-//            JSONArray bar = json.getJSONArray("bar5min");
-//
-//            long instrumentId = bar.getLong(0);
-//            LocalDateTime ldt = LocalDateTime.parse(bar.getString(1));
-//            LocalDate tradeDate = ldt.toLocalDate();
-//            LocalTime candleTime = ldt.toLocalTime();
-//
-//            Candle candle = new Candle(
-////                    String.valueOf(instrumentId), // symbol / instrument id
-//                    ldt.toLocalDate(),
-//                    ldt.toLocalTime(),
-//                    bar.getDouble(0), // instrument id
-//                    bar.getDouble(2), // open
-//                    bar.getDouble(3), // high
-//                    bar.getDouble(4), // low
-//                    bar.getDouble(5), // close
-//                    bar.getDouble(6)  // volume
-//            );
-//
-//            inserter.batchUpsert(Collections.singletonList(candle));
-//
-//            System.out.println(
-//                    "✅ Inserted 5m candle → " +
-//                            candle.symbol_id() + " " +
-//                            candle.tradeDate() + " " +
-//                            candle.candleTime()
-//            );
-//
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//        }
-//    }
     // </editor-fold>
 
     // <editor-fold desc="NEW ON MESSAGE">
@@ -225,8 +184,10 @@ public class CandleWebSocketClient {
             lastBar5ReceivedAt.set(System.currentTimeMillis());
 
             // 🔓 Clear alerts & allow future reconnects
-            activeAlerts.clear();
-            reconnectInProgress.set(false);
+            // 🔓 RESET reconnect state on recovery
+            reconnectAttempts.set(0);        // reset backoff counter
+            activeAlerts.clear();            // clear FULL_SILENCE / BAR_DELAY
+            reconnectInProgress.set(false);  // allow future reconnects
 
             // ------------------------------------------------
             // 📊 Parse candle
@@ -342,8 +303,8 @@ public class CandleWebSocketClient {
         currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
 
         System.out.println("[" + currentTimeStamp + " : ❌ WebSocket closed: " + reason );
-//        TelegramBotSender.sendTelegramMessage(
-//                "[" + currentTimeStamp + "] [ : Test Execution Failed] Execution Stopped - " + reason);
+        TelegramBotSender.sendTelegramMessage(
+                "[" + currentTimeStamp + "] [ : Test Execution Failed] Execution Stopped - " + reason);
     }
 
     // ===================== CONNECT =====================
@@ -453,47 +414,82 @@ public class CandleWebSocketClient {
     }
 
     private void reconnectWebSocketSafely(String reason) {
+
         long now = System.currentTimeMillis();
 
+        // 🚦 Skip reconnect near candle boundary
         if (isInBarBoundaryWindow(now)) {
             if (reconnectDeferred.compareAndSet(false, true)) {
                 System.out.println(
                         "[RECONNECT-DEFERRED] " + reason +
-                                " | Inside 5-min boundary window. Will retry after bar close."
+                                " | Inside 5-min boundary window."
                 );
             }
             return;
         }
 
         reconnectDeferred.set(false);
-        reconnectWebSocketOnce(reason);
+
+        // 🚀 Submit reconnect to separate thread
+        reconnectExecutor.submit(() -> reconnectWebSocketOnce(reason));
     }
 
     private void reconnectWebSocketOnce(String reason) {
 
-        // 🔒 Ensure reconnect happens ONLY ONCE
+        // 🔒 Ensure ONLY ONE reconnect at a time
         if (!reconnectInProgress.compareAndSet(false, true)) {
-            return; // already reconnecting
+            return;
         }
 
         try {
-            System.out.println("🔁 Reconnecting WebSocket due to: " + reason);
+            int attempt = reconnectAttempts.incrementAndGet();
+            int backoff = Math.min(attempt * 5, MAX_BACKOFF_SECONDS);
 
-            // Close existing session if open
+            String ts = LocalDateTime.now()
+                    .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+
+            System.out.println(
+                    "[" + ts + "] 🔁 Reconnecting WebSocket (" + reason +
+                            "), attempt=" + attempt +
+                            ", backoff=" + backoff + "s"
+            );
+
+            // Close old session safely
             if (session != null && session.isOpen()) {
                 try {
                     session.close();
                 } catch (Exception ignored) {}
             }
 
-            // Small delay to avoid aggressive reconnect
-            Thread.sleep(2000);
+            // ⏳ Backoff (NOT scheduler thread)
+            Thread.sleep(backoff * 1000L);
 
-            // Reconnect
+            // 🔌 Connect
             connect();
 
         } catch (Exception e) {
+
             e.printStackTrace();
+
+            // ❌ Notify if reconnect keeps failing
+            if (reconnectAttempts.get() >= 5) {
+
+                String ts = LocalDateTime.now()
+                        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+                try {
+                    TelegramBotSender.sendTelegramMessage(
+                            "[" + ts + "] ❌ TrueData reconnect failed " +
+                                    reconnectAttempts.get() + " times.\n" +
+                                    "Manual intervention required."
+                    );
+                } catch (Exception ef) {
+                    ef.printStackTrace();
+                }
+
+            }
+
+        } finally {
+            reconnectInProgress.set(false);
         }
     }
 

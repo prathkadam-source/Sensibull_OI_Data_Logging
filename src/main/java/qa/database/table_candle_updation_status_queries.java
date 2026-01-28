@@ -7,12 +7,15 @@ import javax.sql.DataSource;
 import java.sql.*;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static qa.truedata.TrueData_Data_From_REST_API_And_Direct_Streaming_To_DB.downloadAndUpload;
+import static qa.base.BaseTest.prop;
 
 
 public class table_candle_updation_status_queries {
@@ -29,6 +32,9 @@ public class table_candle_updation_status_queries {
         this.strategyCaller = strategyCaller;
     }
 
+    // Hard coding the candle end time as 15:30 so we get last candle of the day of 15:25 , after that no data is required
+    LocalTime candleStartTime = LocalTime.parse(prop.getProperty("Candle_Start_Time"));
+    LocalTime candleEndTime   = LocalTime.parse(prop.getProperty("Candle_End_Time"));
 
     private final String UPDATE_CANDLE_DATA_UPDATION_STATUS_SQL =
             "UPDATE candle_updation_status " +
@@ -68,7 +74,8 @@ public class table_candle_updation_status_queries {
 
         List<LocalTime> candleTimes = generate5MinCandles(
                 LocalTime.of(9, 15),
-                LocalTime.of(15, 30)
+                // Todo: create a final variable in base class file
+                LocalTime.of(15, 25)  // As we get last 5 min candle of 15:25 for a day @15:30:05 time, hence this should not be changed
         );
 
         try (Connection conn = dataSource.getConnection();
@@ -166,10 +173,12 @@ public class table_candle_updation_status_queries {
 
         LocalDate tradeDate = LocalDate.now();
 
-        List<LocalTime> candleTimes = generate5MinCandles(
-                LocalTime.of(9, 15),
-                LocalTime.of(15, 30)
-        );
+        List<LocalTime> candleTimes = generate5MinCandles(candleStartTime, candleEndTime);
+
+//        List<LocalTime> candleTimes = generate5MinCandles(
+//                LocalTime.of(9, 15),
+//                LocalTime.of(15, 30)
+//        );
 
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(CHECK_NULL_STATUS_SQL);
@@ -187,8 +196,11 @@ public class table_candle_updation_status_queries {
                     System.out.println("⚠ Missing candle data for times: " + nullcandleTimes);
 
                     // Build start & end time
-                    String startTime = buildDateTimeString("09:15:00");
-                    String endTime   = buildDateTimeString("15:40:00");
+                    String startTime = buildDateTimeString(candleStartTime.toString());
+                    String endTime   = buildDateTimeString(candleEndTime.toString());
+
+//                    String startTime = buildDateTimeString("09:15:00");
+//                    String endTime   = buildDateTimeString("15:30:00");
 
                     System.out.println("🚀 Triggering downloadAndUpload");
                     System.out.println("StartTime = " + startTime);
@@ -257,7 +269,7 @@ public class table_candle_updation_status_queries {
 
         String sql =
                 "UPDATE candle_updation_status " +
-                        "SET data_updation_status = 'COMPLETED', " +
+                        "SET data_updation_status = 'completed', " +
                         "    data_updation_time_for_slot = CURRENT_TIME " +
                         "WHERE trade_date = ? " +
                         "AND data_updation_status IS NULL";
@@ -275,59 +287,8 @@ public class table_candle_updation_status_queries {
         }
     }
 
-    public void backfillDataAndRecomputeIndicators( LocalDate startDate,LocalDate endDate) throws Exception {
-
-        List<LocalTime> candleTimes = generate5MinCandles(
-                LocalTime.of(9, 15),
-                LocalTime.of(15, 30)
-        );
-
-        for (LocalDate tradeDate = startDate;
-             !tradeDate.isAfter(endDate);
-             tradeDate = tradeDate.plusDays(1)) {
-
-            // 🚫 Skip weekends
-            if (tradeDate.getDayOfWeek().getValue() >= 6) {
-                System.out.println("⏭ Skipping weekend: " + tradeDate);
-                continue;
-            }
-
-            System.out.println("\n📅 Processing trade date: " + tradeDate);
-
-            // 1️⃣ Create partitions for this trade date
-            DailyPartitionInitializer.createPartitionsForDate(
-                    dataSource,
-                    tradeDate
-            );
-
-            // 2️⃣ Download data DAY-BY-DAY
-            String startTime = buildDateTimeString(tradeDate, "09:15:00");
-            String endTime   = buildDateTimeString(tradeDate, "15:40:00");
-
-            System.out.println("⬇ Downloading data from TrueData");
-            downloadAndUploadBlocking(startDate,startTime, endTime);
-            System.out.println("✅ Download completed");
-
-            // 3️⃣ Only proceed if data exists
-            if (!isMasterCandleDataPresent(tradeDate)) {
-                System.out.println("⚠ No data in master_candle for " + tradeDate +
-                        ", skipping indicator computation");
-                continue;
-            }
-
-            // 4️⃣ Run all indicators SPs
-            for (LocalTime candleTime : candleTimes) {
-                strategyCaller.callAllStoredProcedure(
-                        Date.valueOf(tradeDate),
-                        Time.valueOf(candleTime)
-                );
-            }
-
-            System.out.println("🏁 Indicator recomputation completed for " + tradeDate);
-        }
-    }
-
-//    public void backfillDataAndRecomputeIndicators(LocalDate startDate,LocalDate endDate) throws Exception {
+    // this function exhauisted the ram and commented out
+//    public void backfillDataAndRecomputeIndicators( LocalDate startDate,LocalDate endDate) throws Exception {
 //
 //        List<LocalTime> candleTimes = generate5MinCandles(
 //                LocalTime.of(9, 15),
@@ -346,62 +307,147 @@ public class table_candle_updation_status_queries {
 //
 //            System.out.println("\n📅 Processing trade date: " + tradeDate);
 //
-//            // 1️⃣ Create partitions
+//            // 1️⃣ Create partitions for this trade date
 //            DailyPartitionInitializer.createPartitionsForDate(
 //                    dataSource,
 //                    tradeDate
 //            );
 //
-//            // 2️⃣ Download data
+//            // 2️⃣ Download data DAY-BY-DAY
 //            String startTime = buildDateTimeString(tradeDate, "09:15:00");
 //            String endTime   = buildDateTimeString(tradeDate, "15:40:00");
 //
-////            System.out.println("⬇ Downloading data from TrueData");
-////            downloadAndUploadBlocking(startTime, endTime);
-////            System.out.println("✅ Download completed");
+//            System.out.println("⬇ Downloading data from TrueData");
+//            downloadAndUploadBlocking(startDate,startTime, endTime);
+//            System.out.println("✅ Download completed");
 //
-//            // 3️⃣ Check data
+//            // 3️⃣ Only proceed if data exists
 //            if (!isMasterCandleDataPresent(tradeDate)) {
 //                System.out.println("⚠ No data in master_candle for " + tradeDate +
 //                        ", skipping indicator computation");
 //                continue;
 //            }
 //
-//            // 4️⃣ Run SPs candle-wise
-//            int candleCounter = 0;
+//            // 4️⃣ Run all indicators SPs
 //            for (LocalTime candleTime : candleTimes) {
-//
 //                strategyCaller.callAllStoredProcedure(
 //                        Date.valueOf(tradeDate),
 //                        Time.valueOf(candleTime)
 //                );
-//
-//                candleCounter++;
-//
-//                // 🧊 Optional micro cool-down every 25 candles
-//                if (candleCounter % 25 == 0) {
-//                    try {
-//                        Thread.sleep(2000); // 2000 ms
-//                    } catch (InterruptedException ie) {
-//                        Thread.currentThread().interrupt();
-//                        throw new RuntimeException("Backfill interrupted", ie);
-//                    }
-//                }
 //            }
 //
 //            System.out.println("🏁 Indicator recomputation completed for " + tradeDate);
-//
-//            // 🧊🧊 BIG cool-down after one full trading day
-//            try {
-//                System.out.println("🧊 Cooling down JVM & DB after " + tradeDate);
-//                System.gc();              // hint GC (ok for batch jobs)
-//                Thread.sleep(5000);       // 5 seconds (tune if needed)
-//            } catch (InterruptedException ie) {
-//                Thread.currentThread().interrupt();
-//                throw new RuntimeException("Backfill interrupted during cooldown", ie);
-//            }
 //        }
 //    }
+
+    public void backfillDataAndRecomputeIndicators(LocalDate startDate,LocalDate endDate) throws Exception {
+
+        List<LocalTime> candleTimes = generate5MinCandles(candleStartTime, candleEndTime);
+
+        for (LocalDate tradeDate = startDate;
+             !tradeDate.isAfter(endDate);
+             tradeDate = tradeDate.plusDays(1)) {
+
+            // 🚫 Skip weekends
+            if (tradeDate.getDayOfWeek().getValue() >= 6) {
+                System.out.println("⏭ Skipping weekend: " + tradeDate);
+                continue;
+            }
+
+            System.out.println("\n📅 Processing trade date: " + tradeDate);
+
+            // 1️⃣ Create partitions
+            DailyPartitionInitializer.createPartitionsForDate(
+                    dataSource,
+                    tradeDate
+            );
+
+            // 2️⃣ Download data
+            String startTime = buildDateTimeString(candleStartTime.toString());
+            String endTime   = buildDateTimeString(candleEndTime.toString());
+
+//            System.out.println("⬇ Downloading data from TrueData");
+//            downloadAndUploadBlocking(startTime, endTime);
+//            System.out.println("✅ Download completed");
+
+            // 3️⃣ Check data
+            if (!isMasterCandleDataPresent(tradeDate)) {
+                System.out.println("⚠ No data in master_candle for " + tradeDate +
+                        ", skipping indicator computation");
+                continue;
+            }
+
+            // 4️⃣ Run SPs candle-wise
+            int candleCounter = 0;
+            for (LocalTime candleTime : candleTimes) {
+
+                strategyCaller.callAllStoredProcedure(
+                        Date.valueOf(tradeDate),
+                        Time.valueOf(candleTime)
+                );
+
+
+                candleCounter++;
+
+                // 🧊 Optional micro cool-down every 25 candles
+                if (candleCounter % 15 == 0) {
+                    try {
+                        Thread.sleep(3000); // 2000 ms
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        throw new RuntimeException("Backfill interrupted", ie);
+                    }
+                }
+            }
+
+            System.out.println("🏁 Indicator recomputation completed for " + tradeDate);
+
+            // 🚦 DO NOT MOVE TO NEXT DATE UNTIL SMA-12 IS READY
+            waitUntilSma12ReadyOrFail(tradeDate);
+
+            // 🧊🧊 BIG cool-down after one full trading day
+            try {
+                System.out.println("🧊 Cooling down JVM & DB after " + tradeDate);
+                System.gc();              // hint GC (ok for batch jobs)
+                Thread.sleep(7000);       // 5 seconds (tune if needed)
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                throw new RuntimeException("Backfill interrupted during cooldown", ie);
+            }
+        }
+    }
+
+    private void waitUntilSma12ReadyOrFail(LocalDate tradeDate) throws Exception {
+
+        final int MAX_WAIT_MINUTES = 10;      // smaller than live mode
+        final int RETRY_INTERVAL_SECONDS = 30;
+
+        int waitedSeconds = 0;
+        int maxWaitSeconds = MAX_WAIT_MINUTES * 60;
+
+        while (waitedSeconds < maxWaitSeconds) {
+
+            if (!isSma12Missing(tradeDate)) {
+                System.out.println("✅ SMA-12 verified for " + tradeDate);
+                return; // ✅ SAFE TO MOVE TO NEXT DATE
+            }
+
+            System.out.println(
+                    "⏳ SMA-12 still missing for " + tradeDate +
+                            ". Retrying in " + RETRY_INTERVAL_SECONDS + " seconds..."
+            );
+
+            Thread.sleep(RETRY_INTERVAL_SECONDS * 1000L);
+            waitedSeconds += RETRY_INTERVAL_SECONDS;
+        }
+
+        // ❌ HARD FAIL — DO NOT CONTINUE TO NEXT DATE
+        throw new IllegalStateException(
+                "❌ SMA-12 still missing after "
+                        + MAX_WAIT_MINUTES + " minutes for trade date " + tradeDate
+        );
+    }
+
 
     private boolean isMasterCandleDataPresent(LocalDate tradeDate) {
 
@@ -444,4 +490,40 @@ public class table_candle_updation_status_queries {
 
         return date.format(dateFormatter) + "T" + time;
     }
+
+    public boolean isSma12Missing(LocalDate tradeDate) throws SQLException {
+        return !getNullSma12Count(tradeDate).isEmpty();
+    }
+    public Map<String, Integer> getNullSma12Count(
+            LocalDate tradeDate
+    ) throws SQLException {
+
+        String sql =
+                "SELECT stock_id, COUNT(*) AS null_sma_12_count " +
+                        "FROM master_candle " +
+                        "WHERE trade_date = ? " +
+                        "  AND stock_id IN ('200000001', '200000004') " +
+                        "  AND sma_12 IS NULL " +
+                        "GROUP BY stock_id";
+
+        Map<String, Integer> result = new HashMap<>();
+
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setDate(1, Date.valueOf(tradeDate));
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.put(
+                            rs.getString("stock_id"),
+                            rs.getInt("null_sma_12_count")
+                    );
+                }
+            }
+        }
+
+        return result;
+    }
+
 }

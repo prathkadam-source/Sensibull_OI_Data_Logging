@@ -339,10 +339,13 @@ public class StrategyStoredProcedureCaller {
 //        Time candleTime  = Time.valueOf(currentCandleSlot.toLocalTime());
         try (Connection conn = dataSource.getConnection()) {
 
-            conn.setAutoCommit(false); // SPs manage transactions internally
+//            conn.setAutoCommit(false); // SPs manage transactions internally
+            conn.setAutoCommit(true); // SPs manage transactions internally
 
             execute_all_technical_indicators(conn, tradeDate, candleTime);
-            ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(conn, tradeDate, candleTime,"condition_2,condition_3,condition_4,condition_5");
+            //TODO : add details of banknifty and nifty for exapmle
+//            ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(conn, tradeDate, candleTime,"condition_2,condition_3,condition_4,condition_5");
+            ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(conn, tradeDate, candleTime,"condition_3,condition_4,condition_5");
             ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5(conn, tradeDate, candleTime);
             ST_1_Sell_Trade_Condition_5_MACD_Histo_Validation(conn, tradeDate, candleTime);
             ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(conn, tradeDate, candleTime);
@@ -351,8 +354,8 @@ public class StrategyStoredProcedureCaller {
             ST_1_Sell_Trade_Condition_2_iFVG_Formation(conn, tradeDate, candleTime);
             ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(conn, tradeDate, candleTime);
 
-            conn.commit();               // ✅ commit once
-
+//            conn.commit();               // ✅ commit once
+//
         } catch (Exception e) {
             e.printStackTrace();
         }

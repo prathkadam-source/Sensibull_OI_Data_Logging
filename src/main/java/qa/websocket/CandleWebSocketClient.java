@@ -96,9 +96,9 @@ public class CandleWebSocketClient {
     // <editor-fold desc="Start and End time execution flag">
 //    private  AtomicBoolean tradingActive = new AtomicBoolean(Boolean.parseBoolean(prop.getProperty("Trading_Active", "true")));
     private  boolean enableStartTimeCheck = "true".equalsIgnoreCase(prop.getProperty("Start_Loop_At_Specific_Time", "false"));
-    private  boolean enableEndTimeCheck = "true".equalsIgnoreCase(prop.getProperty("Break_For_Loop_After_4_15_PM", "false"));
+    private  boolean enableEndTimeCheck = "true".equalsIgnoreCase(prop.getProperty("Break_For_Loop_After_15_31_PM", "false"));
     private  LocalTime startTime = LocalTime.parse(prop.getProperty("Start_Time", "09:15:25"));
-    private  LocalTime endTime= LocalTime.parse(prop.getProperty("End_Time", "16:15:00"));
+    private  LocalTime endTime= LocalTime.parse(prop.getProperty("End_Time", "15:31:00"));
     // </editor-fold>
 
     public CandleWebSocketClient(
@@ -303,8 +303,8 @@ public class CandleWebSocketClient {
         currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
 
         System.out.println("[" + currentTimeStamp + " : ❌ WebSocket closed: " + reason );
-        TelegramBotSender.sendTelegramMessage(
-                "[" + currentTimeStamp + "] [ : Test Execution Failed] Execution Stopped - " + reason);
+//        TelegramBotSender.sendTelegramMessage(
+//                "[" + currentTimeStamp + "] [ : Test Execution Failed] Execution Stopped - " + reason);
     }
 
     // ===================== CONNECT =====================
@@ -343,15 +343,65 @@ public class CandleWebSocketClient {
                 seeder.checkNullStatusAndTriggerDownload();
             }
 
-            shutdown(); // database connection closed
-            System.out.println("Market closed at " + now + ". Exiting JVM and database connection closed");
-
-            TelegramBotSender.sendTelegramMessage("[" + currentTimeStamp + "] [ : Test Execution Stopped ]  - Market closed for today");
-            System.exit(0); //stopping the execution
+            // 🔍 VERIFY SMA-12 COMPLETENESS FOR TODAY
+            // 🔁 Wait + verify + shutdown
+            verifySma12AndShutdownIfReady(LocalDate.now());
+            //TODO : clean up below code
+//            if(!seeder.isSma12Missing(LocalDate.now())) {
+//                shutdown(); // database connection closed
+//                System.out.println("Market closed at " + now + ". Exiting JVM and database connection closed");
+//
+//                TelegramBotSender.sendTelegramMessage("[" + currentTimeStamp + "] [ : Test Execution Stopped ]  - Market closed for today");
+//                System.exit(0); //stopping the execution
+//            }
             return false;
         }
         return true;
     }
+
+    private void verifySma12AndShutdownIfReady(LocalDate tradeDate) throws Exception {
+
+        final int MAX_WAIT_MINUTES = 20;
+        final int RETRY_INTERVAL_MINUTES = 2;
+
+        int waitedMinutes = 0;
+
+        while (waitedMinutes < MAX_WAIT_MINUTES) {
+
+            if (!seeder.isSma12Missing(tradeDate)) {
+
+                shutdown(); // close DB connections
+
+                System.out.println(
+                        "SMA-12 verified for " + tradeDate +
+                                ". Shutting down system."
+                );
+
+                TelegramBotSender.sendTelegramMessage(
+                        "[" + currentTimeStamp +
+                                "] [ : Test Execution Stopped ] - Market closed & SMA verified"
+                );
+
+                System.exit(0); // 🚨 final exit
+            }
+
+            System.out.println(
+                    "SMA-12 still missing for " + tradeDate +
+                            ". Retrying in " + RETRY_INTERVAL_MINUTES + " minutes..."
+            );
+
+            Thread.sleep(RETRY_INTERVAL_MINUTES * 60 * 1000L);
+            waitedMinutes += RETRY_INTERVAL_MINUTES;
+        }
+
+        // ❌ Timeout reached
+        TelegramBotSender.sendTelegramMessage(
+                "[" + currentTimeStamp +
+                        "] ❌ SMA-12 still missing after " +
+                        MAX_WAIT_MINUTES + " minutes. Manual intervention required."
+        );
+    }
+
     private void checkFeedHealth() {
 
         // ⛔ Do NOTHING until first bar arrives

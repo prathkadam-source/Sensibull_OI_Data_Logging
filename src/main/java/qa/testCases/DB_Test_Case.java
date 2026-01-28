@@ -76,7 +76,7 @@ public class DB_Test_Case extends BaseTest {
             System.out.println("Candle updation slots seeded for table candle_updation_status");
 
             // Used for testing , to be removed later
-//            seeder.checkNullStatusAndTriggerDownload();
+            seeder.checkNullStatusAndTriggerDownload();
 //            seeder.update_Candle_Updation_Status(LocalDate.parse("2026-01-18"),
 //                    LocalTime.parse("09:15:00"), Constants.DB_UPDATION_STATUS_COMPLETED);
 //            seeder.update_All_SP_Execution_Completion_Time_for_slot(LocalDate.parse("2026-01-18"),

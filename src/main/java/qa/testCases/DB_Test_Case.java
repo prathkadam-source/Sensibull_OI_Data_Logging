@@ -3,14 +3,17 @@ package qa.testCases;
 import qa.base.BaseTest;
 import qa.commonfuctions.Constants;
 import qa.database.*;
+import qa.technicalIndicators.Ta4j_Lib_Inbuild_Tech_Indicator;
 import qa.utils.ReportUtil;
 import qa.websocket.CandleWebSocketClient;
 import javax.sql.DataSource;
+import java.sql.Connection;
 import java.sql.Date;
 import java.sql.Time;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
 import static qa.database.TrueDataFileLoader.uploadFileData;
 import static qa.truedata.TrueData_Data_From_REST_API_And_Direct_Streaming_To_DB.downloadAndUpload;
@@ -75,8 +78,35 @@ public class DB_Test_Case extends BaseTest {
             seeder.upsertTodayCandleSlots();
             System.out.println("Candle updation slots seeded for table candle_updation_status");
 
+
+            //
+            LocalTime candleStartTime = LocalTime.parse(prop.getProperty("Candle_Start_Time"));
+            LocalTime candleEndTime   = LocalTime.parse(prop.getProperty("Candle_End_Time"));
+            LocalDate tradeDate = LocalDate.of(2026, 1, 28);
+
+            List<LocalTime> candleTimes = seeder.generate5MinCandles(candleStartTime, candleEndTime);
+
+            for (LocalTime candleTime : candleTimes) {
+                strategyCaller.call_SP_to_update_Tech_Indi_Values_of_master_candle_table_for_a_day
+                        (Date.valueOf(tradeDate), Time.valueOf(candleTime));
+            }
+//            Testing MACD histogram value
+//            MasterCandleRepository masterRepo = new MasterCandleRepository();
+//            Ta4j_Lib_Inbuild_Tech_Indicator macdIndicator = new Ta4j_Lib_Inbuild_Tech_Indicator(masterRepo);
+//
+//            try (Connection conn = dataSource.getConnection()) {
+//
+//                java.sql.Date tradeDate = java.sql.Date.valueOf(LocalDate.parse("2026-01-28"));
+//                java.sql.Time candleTime = java.sql.Time.valueOf(LocalTime.parse("12:50:00"));
+//
+//                macdIndicator.MacdCalculatorForHistogram(conn,tradeDate,candleTime);
+//
+//            } catch (Exception e) {
+//                e.printStackTrace();
+//            }
+
             // Used for testing , to be removed later
-            seeder.checkNullStatusAndTriggerDownload();
+//            seeder.checkNullStatusAndTriggerDownload();
 //            seeder.update_Candle_Updation_Status(LocalDate.parse("2026-01-18"),
 //                    LocalTime.parse("09:15:00"), Constants.DB_UPDATION_STATUS_COMPLETED);
 //            seeder.update_All_SP_Execution_Completion_Time_for_slot(LocalDate.parse("2026-01-18"),

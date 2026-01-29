@@ -3,14 +3,22 @@ package qa.database;
 import javax.sql.DataSource;
 import java.sql.*;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 import qa.commonfuctions.Constants;
+import qa.technicalIndicators.Ta4j_Lib_Inbuild_Tech_Indicator;
 
 import static qa.database.database_fuctions.dataSource;
 
 
 public class StrategyStoredProcedureCaller {
     public DataSource dataSource;
+
+    // 2️⃣ MACD Histogram (ta4j)
+    MasterCandleRepository masterRepo = new MasterCandleRepository();
+    String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+
+    Ta4j_Lib_Inbuild_Tech_Indicator macdIndicator = new Ta4j_Lib_Inbuild_Tech_Indicator(masterRepo);
 
 //    private final table_candle_updation_status_queries candleStatusQueries;
 
@@ -21,23 +29,28 @@ public class StrategyStoredProcedureCaller {
 //                new table_candle_updation_status_queries(dataSource, this);
     }
 
-    public void updateSMA12(Date tradeDate, Time candleTime) {
+    public void updateSMA12(Connection conn, Date tradeDate, Time candleTime) throws SQLException  {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_update_sma_12 at " + tradeDate + " " + candleTime);
 
         String sql = "CALL sp_wrapper_update_sma_12(?, ?)";
 
-        try (Connection conn = dataSource.getConnection();
-             CallableStatement cs = conn.prepareCall(sql)) {
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
 
             cs.setDate(1, tradeDate);
             cs.setTime(2, candleTime);
 
             cs.execute();
 
-            System.out.println("✅ SMA-12 updated |"
-                    + " | " + tradeDate + " " + candleTime);
         } catch (Exception e) {
             e.printStackTrace();
         }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ SMA-12 updated | "
+                + tradeDate + " " + candleTime + " | ");
     }
 
     public void update_macd_26_12_9(Date tradeDate, Time candleTime) {
@@ -116,26 +129,34 @@ public class StrategyStoredProcedureCaller {
         }
     }
 
-    public void update_buy_and_sell_fvg_for_slot(Date tradeDate, Time candleTime) {
+    public void update_buy_and_sell_fvg_for_slot(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_update_buy_and_sell_fvg_for_slot at " + tradeDate + " " + candleTime);
 
         String sql = "CALL sp_wrapper_update_buy_and_sell_fvg_for_slot(?, ?)";
 
-        try (Connection conn = dataSource.getConnection();
-             CallableStatement cs = conn.prepareCall(sql)) {
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
 
             cs.setDate(1, tradeDate);
             cs.setTime(2, candleTime);
 
             cs.execute();
 
-            System.out.println("✅ sp_wrapper_update_buy_and_sell_fvg_for_slot | "
-                    + tradeDate + " " + candleTime + " | ");
         } catch (Exception e) {
             e.printStackTrace();
         }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_update_buy_and_sell_fvg_for_slot | "
+                + tradeDate + " " + candleTime + " | ");
     }
 
     public void ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG at " + tradeDate + " " + candleTime);
 
         String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(?, ?)";
 
@@ -147,14 +168,19 @@ public class StrategyStoredProcedureCaller {
 
             cs.execute();
 
-            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG | "
-                    + " | " + tradeDate + " " + candleTime);
         } catch (Exception e) {
             e.printStackTrace();
         }
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG | "
+                + tradeDate + " " + candleTime + " | ");
+
     }
 
     public void ST_1_Sell_Trade_Condition_2_iFVG_Formation(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_1_Sell_Trade_Condition_2_iFVG_Formation at " + tradeDate + " " + candleTime);
 
         String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_2_iFVG_Formation(?, ?)";
 
@@ -166,14 +192,19 @@ public class StrategyStoredProcedureCaller {
 
             cs.execute();
 
-            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_2_iFVG_Formation | "
-                    + " | " + tradeDate + " | " + candleTime);
         } catch (Exception e) {
             e.printStackTrace();
         }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_1_Sell_Trade_Condition_2_iFVG_Formation | "
+                + tradeDate + " " + candleTime + " | ");
     }
 
     public void ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(Connection conn,Date tradeDate, Time candleTime, String filter_conditions) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG at " + tradeDate + " " + candleTime);
 
         String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(?, ?, ?)";
 
@@ -186,14 +217,20 @@ public class StrategyStoredProcedureCaller {
 
             cs.execute();
 
-            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG | "
-                    + tradeDate + " " + candleTime + " | " + filter_conditions);
         } catch (Exception e) {
             e.printStackTrace();
         }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG | "
+                + tradeDate + " " + candleTime + " | ");
+
     }
 
     public void ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA at " + tradeDate + " " + candleTime);
 
         String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA(?, ?)";
 
@@ -205,14 +242,20 @@ public class StrategyStoredProcedureCaller {
 
             cs.execute();
 
-            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA | "
-                    + " | " + tradeDate + " " + candleTime);
         } catch (Exception e) {
             e.printStackTrace();
         }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA | "
+                + tradeDate + " " + candleTime + " | ");
+
     }
 
     public void ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block at " + tradeDate + " " + candleTime);
 
         String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(?, ?)";
 
@@ -224,14 +267,20 @@ public class StrategyStoredProcedureCaller {
 
             cs.execute();
 
-            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block | "
-                    + tradeDate + " " + candleTime + " | ");
         } catch (Exception e) {
             e.printStackTrace();
         }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block | "
+                + tradeDate + " " + candleTime + " | ");
+
     }
 
     public void ST_1_update_trade_rating_for_condition_5_stocks(Date tradeDate, Time candleTime) {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_1_update_trade_rating_for_condition_5_stocks at " + tradeDate + " " + candleTime);
 
         String sql = "CALL sp_wrapper_ST_1_update_trade_rating_for_condition_5_stocks(?, ?)";
 
@@ -243,14 +292,20 @@ public class StrategyStoredProcedureCaller {
 
             cs.execute();
 
-            System.out.println("✅ sp_wrapper_ST_1_update_trade_rating_for_condition_5_stocks | "
-                    + tradeDate + " " + candleTime + " | ");
         } catch (Exception e) {
             e.printStackTrace();
         }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_1_update_trade_rating_for_condition_5_stocks | "
+                + tradeDate + " " + candleTime + " | ");
+
     }
 
     public void ST_1_Sell_Trade_Condition_5_MACD_Histo_Validation(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_1_Sell_Trade_Condition_5_MACD_Hist_Validation at " + tradeDate + " " + candleTime);
 
         String sql = "CALL sp_wrapper_ST_1_Sell_Trade_Condition_5_MACD_Hist_Validation(?, ?)";
 
@@ -262,14 +317,20 @@ public class StrategyStoredProcedureCaller {
 
             cs.execute();
 
-            System.out.println("✅ sp_wrapper_ST_1_Sell_Trade_Condition_5_MACD_Hist_Validation | "
-                    + tradeDate + " " + candleTime + " | " );
         } catch (Exception e) {
             e.printStackTrace();
         }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_1_Sell_Trade_Condition_5_MACD_Hist_Validation | "
+                + tradeDate + " " + candleTime + " | ");
+
     }
 
     public void ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5 at " + tradeDate + " " + candleTime);
 
         String sql = "CALL sp_wrapper_ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5(?, ?)";
 
@@ -281,11 +342,12 @@ public class StrategyStoredProcedureCaller {
 
             cs.execute();
 
-            System.out.println("✅ sp_wrapper_ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5 | "
-                    + tradeDate + " " + candleTime + " | " );
         } catch (Exception e) {
             e.printStackTrace();
         }
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5 | "
+                + tradeDate + " " + candleTime + " | ");
     }
 
 //    public void execute_all_technical_indicators(Date tradeDate, Time candleTime) {
@@ -309,6 +371,9 @@ public class StrategyStoredProcedureCaller {
 
     private void execute_all_technical_indicators(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
 
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_execute_all_technical_indicators at " + tradeDate + " " + candleTime);
+
         String sql = "CALL sp_wrapper_execute_all_technical_indicators(?, ?)";
 
         try (CallableStatement cs =
@@ -317,17 +382,14 @@ public class StrategyStoredProcedureCaller {
             cs.setDate(1, tradeDate);
             cs.setTime(2, candleTime);
 
-            System.out.println("➡ About to execute SP at " + tradeDate + " " + candleTime);
-//            cs.setQueryTimeout(120);
             cs.execute();
 
-            System.out.println("✅ Finished SP at " + tradeDate + " " + candleTime);
-
-            System.out.println("✅ sp_wrapper_execute_all_technical_indicators | "
-                    + tradeDate + " " + candleTime + " | " );
         } catch (Exception e) {
             e.printStackTrace();
         }
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_execute_all_technical_indicators | "
+                + tradeDate + " " + candleTime + " | ");
     }
     //-------------------------------------------------------------------
 
@@ -339,11 +401,16 @@ public class StrategyStoredProcedureCaller {
 //        Time candleTime  = Time.valueOf(currentCandleSlot.toLocalTime());
         try (Connection conn = dataSource.getConnection()) {
 
-//            conn.setAutoCommit(false); // SPs manage transactions internally
-            conn.setAutoCommit(true); // SPs manage transactions internally
+            conn.setAutoCommit(false);  // SPs manage transactions internally
 
-            execute_all_technical_indicators(conn, tradeDate, candleTime);
-            //TODO : add details of banknifty and nifty for exapmle
+            //Commenting out below as there an issue for MACD histgram calculation
+            //hence calling indicator separately
+           // execute_all_technical_indicators(conn, tradeDate, candleTime);
+            update_buy_and_sell_fvg_for_slot(conn, tradeDate, candleTime);
+            updateSMA12(conn, tradeDate, candleTime);
+            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
+
+            //TODO : details of exapmle date 28 Jan 26 for nifty 50 time 14:20 , bank nifty time 14:35
 //            ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(conn, tradeDate, candleTime,"condition_2,condition_3,condition_4,condition_5");
             ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(conn, tradeDate, candleTime,"condition_3,condition_4,condition_5");
             ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5(conn, tradeDate, candleTime);
@@ -354,7 +421,7 @@ public class StrategyStoredProcedureCaller {
             ST_1_Sell_Trade_Condition_2_iFVG_Formation(conn, tradeDate, candleTime);
             ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(conn, tradeDate, candleTime);
 
-//            conn.commit();               // ✅ commit once
+            conn.commit();               // ✅ commit once
 //
         } catch (Exception e) {
             e.printStackTrace();
@@ -438,10 +505,17 @@ public class StrategyStoredProcedureCaller {
 
         try (Connection conn = dataSource.getConnection()) {
 
-            conn.setAutoCommit(false); // SPs manage transactions internally
+            conn.setAutoCommit(false); ; // SPs manage transactions internally
 
             // 1️⃣ Run all technical indicators
-            execute_all_technical_indicators(conn, tradeDate, candleTime);
+
+            //Commenting out below as there an issue for MACD histgram calculation
+            //hence calling indicator separately
+//            execute_all_technical_indicators(conn, tradeDate, candleTime);
+
+            update_buy_and_sell_fvg_for_slot(conn, tradeDate, candleTime);
+            updateSMA12(conn, tradeDate, candleTime);
+            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
 
             conn.commit();               // ✅ commit once
 

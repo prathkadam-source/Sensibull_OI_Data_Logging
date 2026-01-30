@@ -79,17 +79,17 @@ public class DB_Test_Case extends BaseTest {
             System.out.println("Candle updation slots seeded for table candle_updation_status");
 
 
-            //
-            LocalTime candleStartTime = LocalTime.parse(prop.getProperty("Candle_Start_Time"));
-            LocalTime candleEndTime   = LocalTime.parse(prop.getProperty("Candle_End_Time"));
-            LocalDate tradeDate = LocalDate.of(2026, 1, 28);
-
-            List<LocalTime> candleTimes = seeder.generate5MinCandles(candleStartTime, candleEndTime);
-
-            for (LocalTime candleTime : candleTimes) {
-                strategyCaller.call_SP_to_update_Tech_Indi_Values_of_master_candle_table_for_a_day
-                        (Date.valueOf(tradeDate), Time.valueOf(candleTime));
-            }
+            //Testing MACD histogram value
+//            LocalTime candleStartTime = LocalTime.parse(prop.getProperty("Candle_Start_Time"));
+//            LocalTime candleEndTime   = LocalTime.parse(prop.getProperty("Candle_End_Time"));
+//            LocalDate tradeDate = LocalDate.of(2026, 1, 28);
+//
+//            List<LocalTime> candleTimes = seeder.generate5MinCandles(candleStartTime, candleEndTime);
+//
+//            for (LocalTime candleTime : candleTimes) {
+//                strategyCaller.call_SP_to_update_Tech_Indi_Values_of_master_candle_table_for_a_day
+//                        (Date.valueOf(tradeDate), Time.valueOf(candleTime));
+//            }
 //            Testing MACD histogram value
 //            MasterCandleRepository masterRepo = new MasterCandleRepository();
 //            Ta4j_Lib_Inbuild_Tech_Indicator macdIndicator = new Ta4j_Lib_Inbuild_Tech_Indicator(masterRepo);
@@ -106,7 +106,7 @@ public class DB_Test_Case extends BaseTest {
 //            }
 
             // Used for testing , to be removed later
-//            seeder.checkNullStatusAndTriggerDownload();
+            seeder.checkNullStatusAndTriggerDownload();
 //            seeder.update_Candle_Updation_Status(LocalDate.parse("2026-01-18"),
 //                    LocalTime.parse("09:15:00"), Constants.DB_UPDATION_STATUS_COMPLETED);
 //            seeder.update_All_SP_Execution_Completion_Time_for_slot(LocalDate.parse("2026-01-18"),
@@ -121,8 +121,8 @@ public class DB_Test_Case extends BaseTest {
 //            LocalDate startDate = endDate.minusMonths(3);
 //            LocalDate startDate = LocalDate.of(2025, 12, 18);
 //            LocalDate endDate   = LocalDate.of(2026, 1, 22);
-//            LocalDate startDate = LocalDate.of(2026, 1, 23);
-//            LocalDate endDate   = LocalDate.of(2026, 1, 24);
+//            LocalDate startDate = LocalDate.of(2026, 1, 29);
+//            LocalDate endDate   = LocalDate.of(2026, 1, 29);
 //            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
 
 

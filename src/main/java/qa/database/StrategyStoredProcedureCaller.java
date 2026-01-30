@@ -53,6 +53,30 @@ public class StrategyStoredProcedureCaller {
                 + tradeDate + " " + candleTime + " | ");
     }
 
+    public void update_supertrnd_values_of_master_candle_table(Connection conn, Date tradeDate, Time candleTime) throws SQLException  {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_update_supertrnd_values_of_master_candle_table at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_update_supertrnd_values_of_master_candle_table(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_update_supertrnd_values_of_master_candle_table | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+
     public void update_macd_26_12_9(Date tradeDate, Time candleTime) {
 
         String sql = "CALL sp_wrapper_update_macd_26_12_9(?, ?)";
@@ -409,6 +433,7 @@ public class StrategyStoredProcedureCaller {
             update_buy_and_sell_fvg_for_slot(conn, tradeDate, candleTime);
             updateSMA12(conn, tradeDate, candleTime);
             macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
+            update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
 
             //TODO : details of exapmle date 28 Jan 26 for nifty 50 time 14:20 , bank nifty time 14:35
 //            ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(conn, tradeDate, candleTime,"condition_2,condition_3,condition_4,condition_5");
@@ -516,6 +541,7 @@ public class StrategyStoredProcedureCaller {
             update_buy_and_sell_fvg_for_slot(conn, tradeDate, candleTime);
             updateSMA12(conn, tradeDate, candleTime);
             macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
+            update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
 
             conn.commit();               // ✅ commit once
 

@@ -196,11 +196,11 @@ public class table_candle_updation_status_queries {
                     System.out.println("⚠ Missing candle data for times: " + nullcandleTimes);
 
                     // Build start & end time
-                    String startTime = buildDateTimeString(candleStartTime.toString());
-                    String endTime   = buildDateTimeString(candleEndTime.toString());
+//                    String startTime = buildDateTimeString(candleStartTime.toString());
+//                    String endTime   = buildDateTimeString(candleEndTime.toString());
 
-//                    String startTime = buildDateTimeString("09:15:00");
-//                    String endTime   = buildDateTimeString("15:30:00");
+                    String startTime = buildDateTimeString("09:15:00");
+                    String endTime   = buildDateTimeString("15:25:00");
 
                     System.out.println("🚀 Triggering downloadAndUpload");
                     System.out.println("StartTime = " + startTime);
@@ -363,12 +363,15 @@ public class table_candle_updation_status_queries {
             );
 
             // 2️⃣ Download data
-            String startTime = buildDateTimeString(candleStartTime.toString());
-            String endTime   = buildDateTimeString(candleEndTime.toString());
+//            String startTime = buildDateTimeString(candleStartTime.toString());
+//            String endTime   = buildDateTimeString(candleEndTime.toString());
 
-//            System.out.println("⬇ Downloading data from TrueData");
-//            downloadAndUploadBlocking(startTime, endTime);
-//            System.out.println("✅ Download completed");
+            String startTime = buildDateTimeString("09:15:00");
+            String endTime   = buildDateTimeString("15:25:00");
+
+            System.out.println("⬇ Downloading data from TrueData");
+            downloadAndUploadBlocking(tradeDate, startTime, endTime);
+            System.out.println("✅ Download completed");
 
             // 3️⃣ Check data
             if (!isMasterCandleDataPresent(tradeDate)) {

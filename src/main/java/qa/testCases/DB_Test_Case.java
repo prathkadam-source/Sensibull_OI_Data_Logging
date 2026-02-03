@@ -71,10 +71,14 @@ public class DB_Test_Case extends BaseTest {
             StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
             System.out.println("StrategyStoredProcedureCaller initialized");
 
+            // 2️⃣ Create Candle Inserter (DB Writer)
+            SQL_Query_5min_Batch_CandleInserter inserter = new SQL_Query_5min_Batch_CandleInserter(dataSource);
+            System.out.println("CandleInserter initialized");
+
             // pre-conditions -2
             // 🔥 SEED 5-MIN CANDLE SLOTS (SAFE TO CALL EVERY START)
             table_candle_updation_status_queries seeder =
-                    new table_candle_updation_status_queries(dataSource, strategyCaller);
+                    new table_candle_updation_status_queries(dataSource, strategyCaller,inserter);
             seeder.upsertTodayCandleSlots();
             System.out.println("Candle updation slots seeded for table candle_updation_status");
 
@@ -112,18 +116,16 @@ public class DB_Test_Case extends BaseTest {
 //            seeder.update_All_SP_Execution_Completion_Time_for_slot(LocalDate.parse("2026-01-18"),
 //                    LocalTime.parse("09:15:00"));
 
-            // 2️⃣ Create Candle Inserter (DB Writer)
-            SQL_Query_5min_Batch_CandleInserter inserter = new SQL_Query_5min_Batch_CandleInserter(dataSource);
-            System.out.println("CandleInserter initialized");
+
 
             // Update data for back dates
 //            LocalDate endDate   = LocalDate.now();
 //            LocalDate startDate = endDate.minusMonths(3);
 //            LocalDate startDate = LocalDate.of(2025, 12, 18);
 //            LocalDate endDate   = LocalDate.of(2026, 1, 22);
-//            LocalDate startDate = LocalDate.of(2026, 1, 1);
-//            LocalDate endDate   = LocalDate.of(2026, 1, 29);
-//            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
+            LocalDate startDate = LocalDate.of(2025, 12, 1);
+            LocalDate endDate   = LocalDate.of(2025, 12, 31);
+            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
 
 
 //            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-19T12:30:00");

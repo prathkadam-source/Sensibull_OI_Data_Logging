@@ -106,7 +106,7 @@ public class DB_Test_Case extends BaseTest {
 //            }
 
             // Used for testing , to be removed later
-            seeder.checkNullStatusAndTriggerDownload();
+//            seeder.checkNullStatusAndTriggerDownload();
 //            seeder.update_Candle_Updation_Status(LocalDate.parse("2026-01-18"),
 //                    LocalTime.parse("09:15:00"), Constants.DB_UPDATION_STATUS_COMPLETED);
 //            seeder.update_All_SP_Execution_Completion_Time_for_slot(LocalDate.parse("2026-01-18"),
@@ -121,7 +121,7 @@ public class DB_Test_Case extends BaseTest {
 //            LocalDate startDate = endDate.minusMonths(3);
 //            LocalDate startDate = LocalDate.of(2025, 12, 18);
 //            LocalDate endDate   = LocalDate.of(2026, 1, 22);
-//            LocalDate startDate = LocalDate.of(2026, 1, 29);
+//            LocalDate startDate = LocalDate.of(2026, 1, 1);
 //            LocalDate endDate   = LocalDate.of(2026, 1, 29);
 //            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
 

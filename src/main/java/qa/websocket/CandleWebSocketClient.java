@@ -36,12 +36,15 @@ import static qa.database.database_fuctions.shutdown;
 public class CandleWebSocketClient {
 
     private Session session;
-    private  SQL_Query_5min_Batch_CandleInserter inserter;
+    private table_candle_updation_status_queries seeder;
+    private SQL_Query_5min_Batch_CandleInserter inserter;
+    private StrategyStoredProcedureCaller strategyCaller;
+//    private  SQL_Query_5min_Batch_CandleInserter inserter;
+//
+//    private StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
 
-    private StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
-
-    table_candle_updation_status_queries seeder =
-            new table_candle_updation_status_queries(dataSource, strategyCaller);
+//    table_candle_updation_status_queries seeder =
+//            new table_candle_updation_status_queries(dataSource, strategyCaller, inserter);
     //private table_candle_updation_status_queries updator;
 //    private StrategyStoredProcedureCaller strategyCaller;
     public String currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
@@ -111,6 +114,12 @@ public class CandleWebSocketClient {
     ) {
         this.inserter = inserter;
         this.strategyCaller = strategyCaller;
+
+        this.seeder = new table_candle_updation_status_queries(
+                dataSource,
+                strategyCaller,
+                inserter
+        );
     }
 
     // <editor-fold desc="ON OPEN">

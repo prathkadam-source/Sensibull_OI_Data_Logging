@@ -103,4 +103,37 @@ public class SQL_Query_5min_Batch_CandleInserter {
             e.printStackTrace();
         }
     }
+
+    // ------------------------------------------------------------------
+// 🔥 HARD CLEAN: delete all candles for a trade date
+// ------------------------------------------------------------------
+    private static final String DELETE_BY_DATE_SQL =
+            "DELETE FROM strategy_1_sell_trades WHERE trade_date = ?";
+
+    /**
+     * Deletes all strategy_1_sell_trades rows for a given trade date.
+     * Used for clean re-download scenarios.
+     */
+    public void delete_Strategy_1_sell_trades_Partition_Date(LocalDate tradeDate) {
+
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(DELETE_BY_DATE_SQL)) {
+
+            ps.setDate(1, Date.valueOf(tradeDate));
+
+            int deleted = ps.executeUpdate();
+
+            String ts = LocalDateTime.now()
+                    .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+
+            System.out.println(
+                    "[" + ts + "] 🔥 Deleted " + deleted +
+                            " rows from Strategy_1_sell_trades for trade_date = " + tradeDate
+            );
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
 }

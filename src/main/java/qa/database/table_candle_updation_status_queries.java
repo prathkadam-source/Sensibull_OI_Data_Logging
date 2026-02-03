@@ -24,12 +24,16 @@ public class table_candle_updation_status_queries {
 
     private StrategyStoredProcedureCaller strategyCaller;
 
+    private SQL_Query_5min_Batch_CandleInserter inserter;
+
     public table_candle_updation_status_queries(
             DataSource dataSource,
-            StrategyStoredProcedureCaller strategyCaller
+            StrategyStoredProcedureCaller strategyCaller,
+            SQL_Query_5min_Batch_CandleInserter inserter
     ) {
         this.dataSource = dataSource;
         this.strategyCaller = strategyCaller;
+        this.inserter = inserter;
     }
 
     // Hard coding the candle end time as 15:30 so we get last candle of the day of 15:25 , after that no data is required
@@ -200,28 +204,58 @@ public class table_candle_updation_status_queries {
 //                    String endTime   = buildDateTimeString(candleEndTime.toString());
 
                     String startTime = buildDateTimeString("09:15:00");
-                    String endTime   = buildDateTimeString("15:25:00");
+                    String endTime   = buildDateTimeString("15:30:00");
 
                     System.out.println("🚀 Triggering downloadAndUpload");
                     System.out.println("StartTime = " + startTime);
                     System.out.println("EndTime   = " + endTime);
 
-                    // 🔥 CALL downloadAndUpload FUNCTION
-                    //   downloadAndUpload(startTime, endTime);
                     // 🔒 HARD BLOCK until download fully finishes
                     // Issue was , stock data was downloading, and we are starting the stored procedures
-                    downloadAndUploadBlocking(tradeDate, startTime, endTime);
+//                    downloadAndUploadBlocking(tradeDate, startTime, endTime);
+
+                    // 🧹 Remove dirty 15:30 candle if exists in master_candle table
+                    inserter.cleanup1530Candle(tradeDate);
 
                     System.out.println("✅ downloadAndUpload COMPLETED");
 
-                    for (LocalTime candleTime : candleTimes) {
-//                        strategyCaller.call_SP_to_update_Tech_Indi_Values_of_master_candle_table_for_a_day
-//                                (Date.valueOf(tradeDate), Time.valueOf(candleTime));
-                        strategyCaller.callAllStoredProcedure
-                                (Date.valueOf(tradeDate), Time.valueOf(candleTime));
-                    }
-                    System.out.println("🏁 Indicator recomputation completed");
+                    // 🔥 HARD RESET: delete today's strategy_1_sell_trades partition table
+                    // TODO create new class file for strategy_1_sell_trades table queries
+                    inserter.delete_Strategy_1_sell_trades_Partition_Date(tradeDate);
 
+                    // 4️⃣ Run SPs candle-wise
+                    int candleCounter = 0;
+                    for (LocalTime candleTime : candleTimes) {
+
+                        strategyCaller.callAllStoredProcedure(
+                                Date.valueOf(tradeDate),
+                                Time.valueOf(candleTime)
+                        );
+
+                        candleCounter++;
+
+                        // 🧊 Optional micro cool-down every 25 candles
+                        if (candleCounter % 15 == 0) {
+                            try {
+                                Thread.sleep(3000); // 2000 ms
+                            } catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                throw new RuntimeException("Backfill interrupted", ie);
+                            }
+                        }
+                    }
+
+                    System.out.println("🏁 Indicator recomputation completed for " + tradeDate);
+
+                    // 🧊🧊 BIG cool-down after one full trading day
+                    try {
+                        System.out.println("🧊 Cooling down JVM & DB after " + tradeDate);
+                        System.gc();              // hint GC (ok for batch jobs)
+                        Thread.sleep(7000);       // 5 seconds (tune if needed)
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        throw new RuntimeException("Backfill interrupted during cooldown", ie);
+                    }
                 }
             }
 
@@ -356,13 +390,6 @@ public class table_candle_updation_status_queries {
 //                continue;
 //            }
 
-            System.out.println("\n📅 Processing trade date: " + tradeDate);
-
-            // 1️⃣ Create partitions
-            DailyPartitionInitializer.createPartitionsForDate(
-                    dataSource,
-                    tradeDate
-            );
 
             // 2️⃣ Download data
 //            String startTime = buildDateTimeString(candleStartTime.toString());
@@ -374,6 +401,21 @@ public class table_candle_updation_status_queries {
 //            System.out.println("⬇ Downloading data from TrueData");
 //            downloadAndUploadBlocking(tradeDate, startTime, endTime);
 //            System.out.println("✅ Download completed");
+
+            // 🧹 Remove dirty 15:30 candle if exists in master_candle table
+            inserter.cleanup1530Candle(tradeDate);
+
+            System.out.println("✅ downloadAndUpload COMPLETED");
+
+            // 🔥 HARD RESET: delete today's strategy_1_sell_trades partition table
+            // TODO create new class file for strategy_1_sell_trades table queries
+            inserter.delete_Strategy_1_sell_trades_Partition_Date(tradeDate);
+
+            // 1️⃣ Create partitions
+            DailyPartitionInitializer.createPartitionsForDate(
+                    dataSource,
+                    tradeDate
+            );
 
             // 3️⃣ Check data
             if (!isMasterCandleDataPresent(tradeDate)) {
@@ -408,7 +450,7 @@ public class table_candle_updation_status_queries {
             System.out.println("🏁 Indicator recomputation completed for " + tradeDate);
 
             // 🚦 DO NOT MOVE TO NEXT DATE UNTIL SMA-12 IS READY
-            waitUntilSma12ReadyOrFail(tradeDate);
+//            waitUntilSma12ReadyOrFail(tradeDate);
 
             // 🧊🧊 BIG cool-down after one full trading day
             try {

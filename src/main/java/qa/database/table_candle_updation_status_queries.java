@@ -215,7 +215,9 @@ public class table_candle_updation_status_queries {
                     System.out.println("✅ downloadAndUpload COMPLETED");
 
                     for (LocalTime candleTime : candleTimes) {
-                        strategyCaller.call_SP_to_update_Tech_Indi_Values_of_master_candle_table_for_a_day
+//                        strategyCaller.call_SP_to_update_Tech_Indi_Values_of_master_candle_table_for_a_day
+//                                (Date.valueOf(tradeDate), Time.valueOf(candleTime));
+                        strategyCaller.callAllStoredProcedure
                                 (Date.valueOf(tradeDate), Time.valueOf(candleTime));
                     }
                     System.out.println("🏁 Indicator recomputation completed");
@@ -349,10 +351,10 @@ public class table_candle_updation_status_queries {
              tradeDate = tradeDate.plusDays(1)) {
 
             // 🚫 Skip weekends
-            if (tradeDate.getDayOfWeek().getValue() >= 6) {
-                System.out.println("⏭ Skipping weekend: " + tradeDate);
-                continue;
-            }
+//            if (tradeDate.getDayOfWeek().getValue() >= 6) {
+//                System.out.println("⏭ Skipping weekend: " + tradeDate);
+//                continue;
+//            }
 
             System.out.println("\n📅 Processing trade date: " + tradeDate);
 
@@ -367,11 +369,11 @@ public class table_candle_updation_status_queries {
 //            String endTime   = buildDateTimeString(candleEndTime.toString());
 
             String startTime = buildDateTimeString("09:15:00");
-            String endTime   = buildDateTimeString("15:25:00");
+            String endTime   = buildDateTimeString("15:30:00");
 
-            System.out.println("⬇ Downloading data from TrueData");
-            downloadAndUploadBlocking(tradeDate, startTime, endTime);
-            System.out.println("✅ Download completed");
+//            System.out.println("⬇ Downloading data from TrueData");
+//            downloadAndUploadBlocking(tradeDate, startTime, endTime);
+//            System.out.println("✅ Download completed");
 
             // 3️⃣ Check data
             if (!isMasterCandleDataPresent(tradeDate)) {

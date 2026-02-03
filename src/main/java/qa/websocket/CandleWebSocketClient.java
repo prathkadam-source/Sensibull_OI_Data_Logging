@@ -100,6 +100,10 @@ public class CandleWebSocketClient {
     private  LocalTime startTime = LocalTime.parse(prop.getProperty("Start_Time", "09:15:25"));
     private  LocalTime endTime= LocalTime.parse(prop.getProperty("End_Time", "15:31:00"));
     // </editor-fold>
+    private static LocalDate afterMarketJobDoneForDate = null;
+
+    private final ScheduledExecutorService reconnectWatchdog =
+            Executors.newSingleThreadScheduledExecutor();
 
     public CandleWebSocketClient(
             SQL_Query_5min_Batch_CandleInserter inserter,
@@ -111,33 +115,117 @@ public class CandleWebSocketClient {
 
     // <editor-fold desc="ON OPEN">
     // ===================== ON OPEN =====================
+
     @OnOpen
     public void onOpen(Session session) {
-        this.session = session;
-        System.out.println("✅ Connected to TrueData WebSocket");
 
-        // 🔓 Allow future reconnects
+        this.session = session;
+
+        String ts = LocalDateTime.now()
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+
+        System.out.println("[" + ts + "] ✅ Connected to TrueData WebSocket");
+
+        // 🔓 Allow reconnects again
         reconnectInProgress.set(false);
+        reconnectAttempts.set(0);
+
+        // 🔁 Reset feed tracking state (VERY IMPORTANT)
+        barMonitoringStarted.set(false);
+        lastAnyMessageAt.set(System.currentTimeMillis());
+        lastBar5ReceivedAt.set(System.currentTimeMillis());
+        activeAlerts.clear();
 
         System.out.println("📊 Total symbols loaded: " + EXPECTED_STOCK_COUNT);
 
-        // Build JSON
+        // ------------------------------------------------
+        // 📤 Subscribe symbols
+        // ------------------------------------------------
         JSONObject addSymbolJson = new JSONObject();
         addSymbolJson.put("method", "addsymbol");
         addSymbolJson.put("symbols", symbols);
 
-        // Send async (non-blocking)
         session.getAsyncRemote().sendText(addSymbolJson.toString());
         System.out.println("📤 addSymbol sent");
 
-        // To start health check function , to confirm true data send message or not
+        // ------------------------------------------------
+        // 🩺 Feed health monitor (heartbeat + bar check)
+        // ------------------------------------------------
         feedMonitor.scheduleAtFixedRate(
                 this::checkFeedHealth,
                 10,     // initial delay
-                10,     // repeat every 10 seconds
+                10,     // every 10 seconds
                 TimeUnit.SECONDS
         );
+
+        // ------------------------------------------------
+        // 🚨 HARD RECONNECT WATCHDOG (cannot be blocked)
+        // ------------------------------------------------
+        reconnectWatchdog.scheduleAtFixedRate(() -> {
+
+            long now = System.currentTimeMillis();
+
+            if (barMonitoringStarted.get()
+                    && now - lastAnyMessageAt.get() > 60_000
+                    && !reconnectInProgress.get()) {
+
+                String wts = LocalDateTime.now()
+                        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+
+                System.out.println(
+                        "[" + wts + "] 🚨 Watchdog forcing reconnect (no data > 60s)"
+                );
+
+                reconnectWebSocketSafely("WATCHDOG_FORCE");
+            }
+
+        }, 30, 30, TimeUnit.SECONDS);
+
+        // ------------------------------------------------
+        // 🔄 Auto-backfill missed candles (after reconnect)
+        // ------------------------------------------------
+        //todo : need to work on below logic
+//        try {
+//            System.out.println("🔄 Checking & backfilling missed candles after reconnect");
+//            seeder.checkNullStatusAndTriggerDownload();
+//
+//            TelegramBotSender.sendTelegramMessage(
+//                    "🔄 TrueData reconnected.\n" +
+//                            "Checking & backfilling missed candles."
+//            );
+//
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//        }
     }
+
+    // old function , need to be removed once new is working fine
+//    public void onOpen(Session session) {
+//        this.session = session;
+//        System.out.println("✅ Connected to TrueData WebSocket");
+//
+//        // 🔓 Allow future reconnects
+//        reconnectInProgress.set(false);
+//
+//        System.out.println("📊 Total symbols loaded: " + EXPECTED_STOCK_COUNT);
+//
+//        // Build JSON
+//        JSONObject addSymbolJson = new JSONObject();
+//        addSymbolJson.put("method", "addsymbol");
+//        addSymbolJson.put("symbols", symbols);
+//
+//        // Send async (non-blocking)
+//        session.getAsyncRemote().sendText(addSymbolJson.toString());
+//        System.out.println("📤 addSymbol sent");
+//
+//        // To start health check function , to confirm true data send message or not
+//        feedMonitor.scheduleAtFixedRate(
+//                this::checkFeedHealth,
+//                10,     // initial delay
+//                10,     // repeat every 10 seconds
+//                TimeUnit.SECONDS
+//        );
+//    }
     // </editor-fold>
 
     // <editor-fold desc="NEW ON MESSAGE">
@@ -327,37 +415,55 @@ public class CandleWebSocketClient {
     }
 
 //    Central Trading Gate
-    public  boolean canProcessNow() throws Exception {
+public boolean canProcessNow() throws Exception {
 
-        LocalTime now = LocalTime.now();
+    LocalTime now = LocalTime.now();
+    LocalDate today = LocalDate.now();
 
-        if (enableStartTimeCheck && now.isBefore(startTime)) {
-            return false;
-        }
-
-        if (enableEndTimeCheck && now.isAfter(endTime)) {
-
-            //to updating the master candle 5 min table data if we missed in market hours
-            if ("true".equalsIgnoreCase(prop.getProperty("Update_Master_Candle_Table_After_Market_Hours"))) {
-                System.out.println("Market closed at " + now + ". Updating the master candle 5 min table data if we missed in market hours");
-                seeder.checkNullStatusAndTriggerDownload();
-            }
-
-            // 🔍 VERIFY SMA-12 COMPLETENESS FOR TODAY
-            // 🔁 Wait + verify + shutdown
-            verifySma12AndShutdownIfReady(LocalDate.now());
-            //TODO : clean up below code
-//            if(!seeder.isSma12Missing(LocalDate.now())) {
-//                shutdown(); // database connection closed
-//                System.out.println("Market closed at " + now + ". Exiting JVM and database connection closed");
-//
-//                TelegramBotSender.sendTelegramMessage("[" + currentTimeStamp + "] [ : Test Execution Stopped ]  - Market closed for today");
-//                System.exit(0); //stopping the execution
-//            }
-            return false;
-        }
-        return true;
+    if (enableStartTimeCheck && now.isBefore(startTime)) {
+        return false;
     }
+
+    if (enableEndTimeCheck && now.isAfter(endTime)) {
+
+        // 🔁 AFTER-MARKET JOB (RUN ONCE PER DATE)
+        if ("true".equalsIgnoreCase(
+                prop.getProperty("Update_Master_Candle_Table_After_Market_Hours"))) {
+
+            if (!today.equals(afterMarketJobDoneForDate)) {
+
+                System.out.println(
+                        "Market closed at " + now +
+                                ". Running after-market master candle backfill for " + today
+                );
+
+                // AFTER market close
+                seeder.checkNullStatusAndTriggerDownload();
+
+                // 🧹 Remove dirty 15:30 candle if exist
+                inserter.cleanup1530Candle(today);
+
+                // Latch so it runs only once
+                afterMarketJobDoneForDate = today;
+
+            } else {
+                // Optional debug log
+                System.out.println(
+                        "After-market job already executed for " + today + ". Skipping."
+                );
+            }
+        }
+
+        // 🔍 VERIFY SMA-12 (SAFE TO RUN MULTIPLE TIMES)
+        //Todo : enable below line after holiday
+//        verifySma12AndShutdownIfReady(today);
+
+        return false;
+    }
+
+    return true;
+}
+
 
     private void verifySma12AndShutdownIfReady(LocalDate tradeDate) throws Exception {
 
@@ -370,6 +476,7 @@ public class CandleWebSocketClient {
 
             if (!seeder.isSma12Missing(tradeDate)) {
 
+
                 shutdown(); // close DB connections
 
                 System.out.println(
@@ -377,10 +484,10 @@ public class CandleWebSocketClient {
                                 ". Shutting down system."
                 );
 
-                TelegramBotSender.sendTelegramMessage(
-                        "[" + currentTimeStamp +
-                                "] [ : Test Execution Stopped ] - Market closed & SMA verified"
-                );
+//                TelegramBotSender.sendTelegramMessage(
+//                        "[" + currentTimeStamp +
+//                                "] [ : Test Execution Stopped ] - Market closed & SMA verified"
+//                );
 
                 System.exit(0); // 🚨 final exit
             }
@@ -402,6 +509,68 @@ public class CandleWebSocketClient {
         );
     }
 
+    // old fuction to be removed once new is working fine
+//    private void checkFeedHealth() {
+//
+//        // ⛔ Do NOTHING until first bar arrives
+//        if (!barMonitoringStarted.get()) {
+//            return;
+//        }
+//
+//        long now = System.currentTimeMillis();
+//        long silenceMs = now - lastAnyMessageAt.get();
+//        long barGapMs = now - lastBar5ReceivedAt.get();
+//
+//        try {
+//           // ❌ FULL SILENCE (no heartbeat, no bar)
+//            if (silenceMs > 30_000) {
+//
+//                if (activeAlerts.add(FeedAlertType.FULL_SILENCE)) {
+//                    try {
+////                        TelegramBotSender.sendTelegramMessage(
+////                                "[" + currentTimeStamp + "] ❌ TrueData FEED DOWN\n" +
+////                                        "No heartbeat or bar data for 30+ seconds.\n" +
+////                                "Execution stopped." );
+//                        System.out.println(
+//                                "[" + currentTimeStamp + "] ❌ TrueData FEED DOWN\n" +
+//                                        "No heartbeat or bar data for 30+ seconds.\n" +
+//                                        "Execution stopped."
+//                        );
+//                    } catch (Exception e) {
+//                        e.printStackTrace(); // NEVER let scheduler die
+//                    }
+//
+//                    // 🔁 Reconnect ONCE
+////                    reconnectWebSocketOnce("FULL_SILENCE");
+//                    reconnectWebSocketSafely("FULL_SILENCE");
+//                }
+//                return; // strongest alert wins
+//            }
+//
+//            // ⚠️ BAR DELAY (heartbeat ok, bar missing)
+//            if (barGapMs > 6 * 60_000) {
+//
+//                if (activeAlerts.add(FeedAlertType.BAR_DELAY)) {
+//                    try {
+//                        TelegramBotSender.sendTelegramMessage(
+//                                "[" + currentTimeStamp + "] ⚠️ TrueData BAR DELAY\n" +
+//                                        "Heartbeat active but 5-min candle missing > 6 minutes."
+//                        );
+//                    } catch (Exception e) {
+//                        e.printStackTrace();
+//                    }
+//
+//                    // 🔁 Reconnect ONCE
+//                    //TODO activate it later
+//                  //  reconnectWebSocketOnce("BAR_DELAY");
+//                }
+//            }
+//
+//        } catch (Exception e) {
+//            // SAFETY NET: never allow scheduler thread to crash
+//            e.printStackTrace();
+//        }
+//    }
     private void checkFeedHealth() {
 
         // ⛔ Do NOTHING until first bar arrives
@@ -414,79 +583,164 @@ public class CandleWebSocketClient {
         long barGapMs = now - lastBar5ReceivedAt.get();
 
         try {
-           // ❌ FULL SILENCE (no heartbeat, no bar)
+            // ❌ FULL SILENCE
             if (silenceMs > 30_000) {
 
                 if (activeAlerts.add(FeedAlertType.FULL_SILENCE)) {
-                    try {
-//                        TelegramBotSender.sendTelegramMessage(
-//                                "[" + currentTimeStamp + "] ❌ TrueData FEED DOWN\n" +
-//                                        "No heartbeat or bar data for 30+ seconds.\n" +
-//                                "Execution stopped." );
-                        System.out.println(
-                                "[" + currentTimeStamp + "] ❌ TrueData FEED DOWN\n" +
-                                        "No heartbeat or bar data for 30+ seconds.\n" +
-                                        "Execution stopped."
-                        );
-                    } catch (Exception e) {
-                        e.printStackTrace(); // NEVER let scheduler die
-                    }
 
-                    // 🔁 Reconnect ONCE
-//                    reconnectWebSocketOnce("FULL_SILENCE");
+                    String ts = LocalDateTime.now()
+                            .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+
+                    System.out.println(
+                            "[" + ts + "] 🔁 TrueData FEED INTERRUPTED – recovery in progress"
+                    );
+
+//                    TelegramBotSender.sendTelegramMessage(
+//                            "[" + ts + "] ❌ TrueData FEED DOWN\n" +
+//                                    "No heartbeat or bar data for 30+ seconds.\n" +
+//                                    "Recovery attempts started."
+//                    );
+
                     reconnectWebSocketSafely("FULL_SILENCE");
                 }
-                return; // strongest alert wins
+                return;
             }
 
-            // ⚠️ BAR DELAY (heartbeat ok, bar missing)
+            // ⚠️ BAR DELAY
             if (barGapMs > 6 * 60_000) {
 
                 if (activeAlerts.add(FeedAlertType.BAR_DELAY)) {
-                    try {
-                        TelegramBotSender.sendTelegramMessage(
-                                "[" + currentTimeStamp + "] ⚠️ TrueData BAR DELAY\n" +
-                                        "Heartbeat active but 5-min candle missing > 6 minutes."
-                        );
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
 
-                    // 🔁 Reconnect ONCE
-                    reconnectWebSocketOnce("BAR_DELAY");
+                    String ts = LocalDateTime.now()
+                            .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+
+//                    TelegramBotSender.sendTelegramMessage(
+//                            "[" + ts + "] ⚠️ TrueData BAR DELAY\n" +
+//                                    "Heartbeat active but 5-min candle missing > 6 minutes."
+//                    );
+                    //TODO activate it later
+//                    reconnectWebSocketSafely("FULL_SILENCE");
                 }
             }
 
         } catch (Exception e) {
-            // SAFETY NET: never allow scheduler thread to crash
-            e.printStackTrace();
+            e.printStackTrace(); // scheduler must NEVER die
         }
     }
+
+    //old function need to remove once new is working fine
+//    private void reconnectWebSocketSafely(String reason) {
+//
+//        long now = System.currentTimeMillis();
+//
+//        // 🚦 Skip reconnect near candle boundary
+//        if (isInBarBoundaryWindow(now)) {
+//            if (reconnectDeferred.compareAndSet(false, true)) {
+//                System.out.println(
+//                        "[RECONNECT-DEFERRED] " + reason +
+//                                " | Inside 5-min boundary window."
+//                );
+//            }
+//            return;
+//        }
+//
+//        reconnectDeferred.set(false);
+//
+//        // 🚀 Submit reconnect to separate thread
+//        reconnectExecutor.submit(() -> reconnectWebSocketOnce(reason));
+//    }
 
     private void reconnectWebSocketSafely(String reason) {
 
         long now = System.currentTimeMillis();
 
-        // 🚦 Skip reconnect near candle boundary
         if (isInBarBoundaryWindow(now)) {
+
             if (reconnectDeferred.compareAndSet(false, true)) {
                 System.out.println(
                         "[RECONNECT-DEFERRED] " + reason +
-                                " | Inside 5-min boundary window."
+                                " | Inside 5-min boundary window"
                 );
             }
+
+            // 🔁 AUTO RETRY AFTER BOUNDARY
+            feedMonitor.schedule(() -> {
+                if (reconnectDeferred.get() && !reconnectInProgress.get()) {
+                    reconnectDeferred.set(false);
+                    reconnectWebSocketSafely("POST_BOUNDARY_RETRY");
+                }
+            }, 10, TimeUnit.SECONDS);
+
             return;
         }
 
         reconnectDeferred.set(false);
-
-        // 🚀 Submit reconnect to separate thread
         reconnectExecutor.submit(() -> reconnectWebSocketOnce(reason));
     }
 
+
+    // old function to be romved once new is working fine
+//    private void reconnectWebSocketOnce(String reason) {
+//
+//        // 🔒 Ensure ONLY ONE reconnect at a time
+//        if (!reconnectInProgress.compareAndSet(false, true)) {
+//            return;
+//        }
+//
+//        try {
+//            int attempt = reconnectAttempts.incrementAndGet();
+//            int backoff = Math.min(attempt * 5, MAX_BACKOFF_SECONDS);
+//
+//            String ts = LocalDateTime.now()
+//                    .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+//
+//            System.out.println(
+//                    "[" + ts + "] 🔁 Reconnecting WebSocket (" + reason +
+//                            "), attempt=" + attempt +
+//                            ", backoff=" + backoff + "s"
+//            );
+//
+//            // Close old session safely
+//            if (session != null && session.isOpen()) {
+//                try {
+//                    session.close();
+//                } catch (Exception ignored) {}
+//            }
+//
+//            // ⏳ Backoff (NOT scheduler thread)
+//            Thread.sleep(backoff * 1000L);
+//
+//            // 🔌 Connect
+//            connect();
+//
+//        } catch (Exception e) {
+//
+//            e.printStackTrace();
+//
+//            // ❌ Notify if reconnect keeps failing
+//            if (reconnectAttempts.get() >= 5) {
+//
+//                String ts = LocalDateTime.now()
+//                        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+//                try {
+//                    TelegramBotSender.sendTelegramMessage(
+//                            "[" + ts + "] ❌ TrueData reconnect failed " +
+//                                    reconnectAttempts.get() + " times.\n" +
+//                                    "Manual intervention required."
+//                    );
+//                } catch (Exception ef) {
+//                    ef.printStackTrace();
+//                }
+//
+//            }
+//
+//        } finally {
+//            reconnectInProgress.set(false);
+//        }
+//    }
+
     private void reconnectWebSocketOnce(String reason) {
 
-        // 🔒 Ensure ONLY ONE reconnect at a time
         if (!reconnectInProgress.compareAndSet(false, true)) {
             return;
         }
@@ -504,38 +758,34 @@ public class CandleWebSocketClient {
                             ", backoff=" + backoff + "s"
             );
 
-            // Close old session safely
+            // 🔁 RESET ALL FEED STATE
+            barMonitoringStarted.set(false);
+            lastAnyMessageAt.set(System.currentTimeMillis());
+            lastBar5ReceivedAt.set(System.currentTimeMillis());
+            activeAlerts.clear();
+
             if (session != null && session.isOpen()) {
-                try {
-                    session.close();
-                } catch (Exception ignored) {}
+                try { session.close(); } catch (Exception ignored) {}
             }
 
-            // ⏳ Backoff (NOT scheduler thread)
             Thread.sleep(backoff * 1000L);
 
-            // 🔌 Connect
             connect();
 
         } catch (Exception e) {
 
             e.printStackTrace();
 
-            // ❌ Notify if reconnect keeps failing
             if (reconnectAttempts.get() >= 5) {
 
                 String ts = LocalDateTime.now()
                         .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
-                try {
-                    TelegramBotSender.sendTelegramMessage(
-                            "[" + ts + "] ❌ TrueData reconnect failed " +
-                                    reconnectAttempts.get() + " times.\n" +
-                                    "Manual intervention required."
-                    );
-                } catch (Exception ef) {
-                    ef.printStackTrace();
-                }
 
+//                TelegramBotSender.sendTelegramMessage(
+//                        "[" + ts + "] ❌ TrueData reconnect failed " +
+//                                reconnectAttempts.get() + " times.\n" +
+//                                "System still retrying automatically."
+//                );
             }
 
         } finally {
@@ -561,6 +811,20 @@ public class CandleWebSocketClient {
         return isBoundaryMinute && (second >= 45 || second <= 5);
     }
 
+// todo need to work on below
+//    private void detectAndAlertDataGap(LocalDate tradeDate) throws Exception {
+//
+//        if (seeder.hasMissingCandles(tradeDate)) {
+//
+//            TelegramBotSender.sendTelegramMessage(
+//                    "❌ DATA GAP DETECTED\n" +
+//                            "Missing 5-min candles found.\n" +
+//                            "Backfill triggered automatically."
+//            );
+//
+//            seeder.checkNullStatusAndTriggerDownload();
+//        }
+//    }
 
     private void sendRecoveryIfNeeded() {
         synchronized (alertLock) {

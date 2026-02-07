@@ -203,8 +203,8 @@ public class table_candle_updation_status_queries {
 //                    String startTime = buildDateTimeString(candleStartTime.toString());
 //                    String endTime   = buildDateTimeString(candleEndTime.toString());
 
-                    String startTime = buildDateTimeString("09:15:00");
-                    String endTime   = buildDateTimeString("15:30:00");
+                    String startTime = buildDateTimeString(tradeDate,"09:15:00");
+                    String endTime   = buildDateTimeString(tradeDate,"15:30:00");
 
                     System.out.println("🚀 Triggering downloadAndUpload");
                     System.out.println("StartTime = " + startTime);
@@ -390,23 +390,6 @@ public class table_candle_updation_status_queries {
 //                continue;
 //            }
 
-
-            // 2️⃣ Download data
-//            String startTime = buildDateTimeString(candleStartTime.toString());
-//            String endTime   = buildDateTimeString(candleEndTime.toString());
-
-            String startTime = buildDateTimeString("09:15:00");
-            String endTime   = buildDateTimeString("15:30:00");
-
-//            System.out.println("⬇ Downloading data from TrueData");
-//            downloadAndUploadBlocking(tradeDate, startTime, endTime);
-//            System.out.println("✅ Download completed");
-
-            // 🧹 Remove dirty 15:30 candle if exists in master_candle table
-            inserter.cleanup1530Candle(tradeDate);
-
-            System.out.println("✅ downloadAndUpload COMPLETED");
-
             // 🔥 HARD RESET: delete today's strategy_1_sell_trades partition table
             // TODO create new class file for strategy_1_sell_trades table queries
             inserter.delete_Strategy_1_sell_trades_Partition_Date(tradeDate);
@@ -416,6 +399,24 @@ public class table_candle_updation_status_queries {
                     dataSource,
                     tradeDate
             );
+
+            // 2️⃣ Download data
+//            String startTime = buildDateTimeString(candleStartTime.toString());
+//            String endTime   = buildDateTimeString(candleEndTime.toString());
+
+            String startTime = buildDateTimeString(tradeDate,"09:15:00");
+            String endTime   = buildDateTimeString(tradeDate,"15:30:00");
+
+            System.out.println("⬇ Downloading data from TrueData");
+            downloadAndUploadBlocking(tradeDate, startTime, endTime);
+            System.out.println("✅ Download completed");
+
+            // 🧹 Remove dirty 15:30 candle if exists in master_candle table
+            inserter.cleanup1530Candle(tradeDate);
+
+            System.out.println("✅ downloadAndUpload COMPLETED");
+
+
 
             // 3️⃣ Check data
             if (!isMasterCandleDataPresent(tradeDate)) {
@@ -522,13 +523,13 @@ public class table_candle_updation_status_queries {
     // HELPER: Builds "yyMMdd'T'HH:mm:ss"
     // Example: 260116T09:15:00
     // =========================================================
-    private String buildDateTimeString(String time) {
-
-        LocalDate today = LocalDate.now();
-        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyMMdd");
-
-        return today.format(dateFormatter) + "T" + time;
-    }
+//    private String buildDateTimeString(String time) {
+//
+//        LocalDate today = LocalDate.now();
+//        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyMMdd");
+//
+//        return today.format(dateFormatter) + "T" + time;
+//    }
 
     private String buildDateTimeString(LocalDate date, String time) {
 

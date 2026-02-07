@@ -13,6 +13,7 @@ import java.sql.Time;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.Month;
 import java.util.List;
 
 import static qa.database.TrueDataFileLoader.uploadFileData;
@@ -68,6 +69,10 @@ public class DB_Test_Case extends BaseTest {
             DailyPartitionInitializer.createTodayPartitions(dataSource);
             System.out.println("Daily partitions verified/created");
 
+            // pre-condition -2
+            PreviousTradeDateInitializer.verifyAndFix(dataSource);
+            System.out.println("Previous Trade Date Initialization completed");
+
             StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
             System.out.println("StrategyStoredProcedureCaller initialized");
 
@@ -75,7 +80,6 @@ public class DB_Test_Case extends BaseTest {
             SQL_Query_5min_Batch_CandleInserter inserter = new SQL_Query_5min_Batch_CandleInserter(dataSource);
             System.out.println("CandleInserter initialized");
 
-            // pre-conditions -2
             // 🔥 SEED 5-MIN CANDLE SLOTS (SAFE TO CALL EVERY START)
             table_candle_updation_status_queries seeder =
                     new table_candle_updation_status_queries(dataSource, strategyCaller,inserter);
@@ -123,9 +127,9 @@ public class DB_Test_Case extends BaseTest {
 //            LocalDate startDate = endDate.minusMonths(3);
 //            LocalDate startDate = LocalDate.of(2025, 12, 18);
 //            LocalDate endDate   = LocalDate.of(2026, 1, 22);
-            LocalDate startDate = LocalDate.of(2025, 12, 1);
-            LocalDate endDate   = LocalDate.of(2025, 12, 31);
-            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
+//            LocalDate startDate = LocalDate.of(2026, 2, 5);
+//            LocalDate endDate   = LocalDate.of(2026, 2, 6);
+//            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
 
 
 //            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-19T12:30:00");
@@ -147,6 +151,22 @@ public class DB_Test_Case extends BaseTest {
 //            CandleWebSocketClient client = new CandleWebSocketClient(inserter);
             client.connect();
             Thread.currentThread().join();
+
+            // Code to upsert previous trading date table
+//            LocalDate startDate = LocalDate.of(2025, Month.DECEMBER, 1);
+//            LocalDate endDate   = LocalDate.of(2026, Month.FEBRUARY, 6);
+//
+//            for (LocalDate d = startDate; !d.isAfter(endDate); d = d.plusDays(1)) {
+//                try {
+//                    PreviousTradeDateInitializer.verifyAndFix(dataSource, d);
+//                } catch (Exception e) {
+//                    System.err.println(
+//                            "Failed to process previous trade date for: " + d
+//                    );
+//                    e.printStackTrace();
+//                }
+//            }
+
 
 //            Thread.currentThread().join();
 

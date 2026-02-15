@@ -177,6 +177,54 @@ public class StrategyStoredProcedureCaller {
                 + tradeDate + " " + candleTime + " | ");
     }
 
+    public void update_retesting_status_of_buy_fvg_block(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_update_retesting_status_of_buy_fvg_block at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_update_retesting_status_of_buy_fvg_block(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_update_retesting_status_of_buy_fvg_block | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+
+    public void update_retesting_status_of_sell_fvg_block(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_update_retesting_status_of_sell_fvg_block at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_update_retesting_status_of_sell_fvg_block(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_update_retesting_status_of_sell_fvg_block | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+
     public void ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
 
         ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
@@ -301,15 +349,15 @@ public class StrategyStoredProcedureCaller {
 
     }
 
-    public void ST_1_update_trade_rating_for_condition_5_stocks(Date tradeDate, Time candleTime) {
+    public void ST_1_Cndt_4_A_Validate_setup_after_retest_cndt(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
 
         ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_1_update_trade_rating_for_condition_5_stocks at " + tradeDate + " " + candleTime);
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_1_Cndt_4_A_Validate_setup_after_retest_cndt at " + tradeDate + " " + candleTime);
 
-        String sql = "CALL sp_wrapper_ST_1_update_trade_rating_for_condition_5_stocks(?, ?)";
+        String sql = "CALL sp_wrapper_ST_1_Cndt_4_A_Validate_setup_after_retest_cndt(?, ?)";
 
-        try (Connection conn = dataSource.getConnection();
-             CallableStatement cs = conn.prepareCall(sql)) {
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
 
             cs.setDate(1, tradeDate);
             cs.setTime(2, candleTime);
@@ -321,7 +369,7 @@ public class StrategyStoredProcedureCaller {
         }
 
         ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_1_update_trade_rating_for_condition_5_stocks | "
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_1_Cndt_4_A_Validate_setup_after_retest_cndt | "
                 + tradeDate + " " + candleTime + " | ");
 
     }
@@ -430,10 +478,12 @@ public class StrategyStoredProcedureCaller {
             //Commenting out below as there an issue for MACD histgram calculation
             //hence calling indicator separately
            // execute_all_technical_indicators(conn, tradeDate, candleTime);
-            update_buy_and_sell_fvg_for_slot(conn, tradeDate, candleTime);
-            updateSMA12(conn, tradeDate, candleTime);
-            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
-            update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
+//            update_buy_and_sell_fvg_for_slot(conn, tradeDate, candleTime);
+            update_retesting_status_of_buy_fvg_block(conn, tradeDate, candleTime);
+            update_retesting_status_of_sell_fvg_block(conn, tradeDate, candleTime);
+//            updateSMA12(conn, tradeDate, candleTime);
+//            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
+//            update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
 
             //TODO : details of exapmle date 28 Jan 26 for nifty 50 time 14:20 , bank nifty time 14:35
 //            ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(conn, tradeDate, candleTime,"condition_2,condition_3,condition_4,condition_5");
@@ -441,6 +491,7 @@ public class StrategyStoredProcedureCaller {
             ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5(conn, tradeDate, candleTime);
             ST_1_Sell_Trade_Condition_5_MACD_Histo_Validation(conn, tradeDate, candleTime);
             ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(conn, tradeDate, candleTime);
+            ST_1_Cndt_4_A_Validate_setup_after_retest_cndt(conn, tradeDate, candleTime);
             ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5(conn, tradeDate, candleTime);
             ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA(conn, tradeDate, candleTime);
             ST_1_Sell_Trade_Condition_2_iFVG_Formation(conn, tradeDate, candleTime);
@@ -539,6 +590,8 @@ public class StrategyStoredProcedureCaller {
 //            execute_all_technical_indicators(conn, tradeDate, candleTime);
 
             update_buy_and_sell_fvg_for_slot(conn, tradeDate, candleTime);
+            update_retesting_status_of_buy_fvg_block(conn, tradeDate, candleTime);
+            update_retesting_status_of_sell_fvg_block(conn, tradeDate, candleTime);
             updateSMA12(conn, tradeDate, candleTime);
             macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
             update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);

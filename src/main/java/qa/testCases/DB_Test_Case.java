@@ -127,9 +127,9 @@ public class DB_Test_Case extends BaseTest {
 //            LocalDate startDate = endDate.minusMonths(3);
 //            LocalDate startDate = LocalDate.of(2025, 12, 18);
 //            LocalDate endDate   = LocalDate.of(2026, 1, 22);
-//            LocalDate startDate = LocalDate.of(2026, 2, 5);
-//            LocalDate endDate   = LocalDate.of(2026, 2, 6);
-//            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
+            LocalDate startDate = LocalDate.of(2026, 1, 11);
+            LocalDate endDate   = LocalDate.of(2026, 2, 10);
+            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
 
 
 //            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-19T12:30:00");

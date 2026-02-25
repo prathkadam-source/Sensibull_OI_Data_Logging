@@ -177,6 +177,31 @@ public class StrategyStoredProcedureCaller {
                 + tradeDate + " " + candleTime + " | ");
     }
 
+    public void execute_all_fvgs_sps_of_master_candle_table(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_execute_all_FVGs_stored_procedure at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_execute_all_FVGs_stored_procedure(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_execute_all_FVGs_stored_procedure | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+
+
     public void update_retesting_status_of_buy_fvg_block(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
 
         ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
@@ -479,23 +504,22 @@ public class StrategyStoredProcedureCaller {
             //hence calling indicator separately
            // execute_all_technical_indicators(conn, tradeDate, candleTime);
 //            update_buy_and_sell_fvg_for_slot(conn, tradeDate, candleTime);
-            update_retesting_status_of_buy_fvg_block(conn, tradeDate, candleTime);
-            update_retesting_status_of_sell_fvg_block(conn, tradeDate, candleTime);
-//            updateSMA12(conn, tradeDate, candleTime);
-//            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
-//            update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
-
-            //TODO : details of exapmle date 28 Jan 26 for nifty 50 time 14:20 , bank nifty time 14:35
+            execute_all_fvgs_sps_of_master_candle_table(conn, tradeDate, candleTime);
+            updateSMA12(conn, tradeDate, candleTime);
+            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
+            update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
+//
+//            //TODO : details of exapmle date 28 Jan 26 for nifty 50 time 14:20 , bank nifty time 14:35
 //            ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(conn, tradeDate, candleTime,"condition_2,condition_3,condition_4,condition_5");
-            ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(conn, tradeDate, candleTime,"condition_3,condition_4,condition_5");
-            ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5(conn, tradeDate, candleTime);
-            ST_1_Sell_Trade_Condition_5_MACD_Histo_Validation(conn, tradeDate, candleTime);
-            ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(conn, tradeDate, candleTime);
-            ST_1_Cndt_4_A_Validate_setup_after_retest_cndt(conn, tradeDate, candleTime);
-            ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5(conn, tradeDate, candleTime);
-            ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA(conn, tradeDate, candleTime);
-            ST_1_Sell_Trade_Condition_2_iFVG_Formation(conn, tradeDate, candleTime);
-            ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(conn, tradeDate, candleTime);
+//            ST_1_Sell_Trade_Condition_Common_Failed_Of_iFVG(conn, tradeDate, candleTime,"condition_3,condition_4,condition_5");
+//            ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5(conn, tradeDate, candleTime);
+//            ST_1_Sell_Trade_Condition_5_MACD_Histo_Validation(conn, tradeDate, candleTime);
+//            ST_1_Sell_Trade_Condition_4_Retesting_Of_iFVG_Block(conn, tradeDate, candleTime);
+//            ST_1_Cndt_4_A_Validate_setup_after_retest_cndt(conn, tradeDate, candleTime);
+//            ST_1_Execution_Of_All_Comm_Cndt_For_4_And_5(conn, tradeDate, candleTime);
+//            ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA(conn, tradeDate, candleTime);
+//            ST_1_Sell_Trade_Condition_2_iFVG_Formation(conn, tradeDate, candleTime);
+//            ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(conn, tradeDate, candleTime);
 
             conn.commit();               // ✅ commit once
 //

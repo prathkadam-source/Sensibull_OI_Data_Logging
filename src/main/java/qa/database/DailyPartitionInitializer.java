@@ -43,11 +43,20 @@ public class DailyPartitionInitializer {
                 tomorrow
         );
 
-        // strategy_1_sell_trades_YYYY_MM_DD
+//        // strategy_1_sell_trades_YYYY_MM_DD
+//        createPartitionIfNotExists(
+//                dataSource,
+//                "strategy_1_sell_trades",
+//                "strategy_1_sell_trades_" + suffix,
+//                today,
+//                tomorrow
+//        );
+
+        // st_1_sell_trade_type_a_single_ifvg_block_YYYY_MM_DD
         createPartitionIfNotExists(
                 dataSource,
-                "strategy_1_sell_trades",
-                "strategy_1_sell_trades_" + suffix,
+                "st_1_sell_trade_type_a_single_ifvg_block",
+                "st_1_sell_trade_type_a_single_ifvg_block_" + suffix,
                 today,
                 tomorrow
         );
@@ -123,10 +132,18 @@ public class DailyPartitionInitializer {
                 nextDay
         );
 
+//        createPartitionIfNotExists(
+//                dataSource,
+//                "strategy_1_sell_trades",
+//                "strategy_1_sell_trades_" + suffix,
+//                tradeDate,
+//                nextDay
+//        );
+
         createPartitionIfNotExists(
                 dataSource,
-                "strategy_1_sell_trades",
-                "strategy_1_sell_trades_" + suffix,
+                "st_1_sell_trade_type_a_single_ifvg_block",
+                "st_1_sell_trade_type_a_single_ifvg_block_" + suffix,
                 tradeDate,
                 nextDay
         );

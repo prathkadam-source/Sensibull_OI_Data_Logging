@@ -52,11 +52,11 @@ public class DailyPartitionInitializer {
 //                tomorrow
 //        );
 
-        // st_1_sell_trade_type_a_single_ifvg_block_YYYY_MM_DD
+        // st_1_sell_type_b_highest_Sell_fvg_block_YYYY_MM_DD
         createPartitionIfNotExists(
                 dataSource,
-                "st_1_sell_trade_type_a_single_ifvg_block",
-                "st_1_sell_trade_type_a_single_ifvg_block_" + suffix,
+                "st_1_sell_type_b_highest_sell_fvg_block",
+                "st_1_sell_type_b_highest_sell_fvg_block_" + suffix,
                 today,
                 tomorrow
         );
@@ -100,6 +100,48 @@ public class DailyPartitionInitializer {
         }
     }
 
+//    private static void createPartitionIfNotExists(
+//            DataSource ds,
+//            String parentTable,
+//            String partitionTable,
+//            LocalDate from,
+//            LocalDate to) {
+//
+//        String existsSql = "SELECT to_regclass(?)";
+//
+//        String createSql =
+//                "CREATE TABLE IF NOT EXISTS " + partitionTable + " " +
+//                        "PARTITION OF " + parentTable + " " +
+//                        "FOR VALUES FROM (?) TO (?)";
+//
+//        try (Connection conn = ds.getConnection();
+//             PreparedStatement check = conn.prepareStatement(existsSql)) {
+//
+//            check.setString(1, "public." + partitionTable);
+//
+//            try (ResultSet rs = check.executeQuery()) {
+//                if (rs.next() && rs.getString(1) != null) {
+//                    System.out.println("Partition already exists: " + partitionTable);
+//                    return;
+//                }
+//            }
+//
+//            try (PreparedStatement create = conn.prepareStatement(createSql)) {
+//
+//                create.setObject(1, from);
+//                create.setObject(2, to);
+//
+//                create.execute();
+//
+//                System.out.println("Created partition: " + partitionTable);
+//            }
+//
+//        } catch (Exception e) {
+//            throw new RuntimeException(
+//                    "Failed to create partition: " + partitionTable, e);
+//        }
+//    }
+
     public static void createPartitionsForDate(
             DataSource dataSource,
             LocalDate tradeDate
@@ -142,10 +184,11 @@ public class DailyPartitionInitializer {
 
         createPartitionIfNotExists(
                 dataSource,
-                "st_1_sell_trade_type_a_single_ifvg_block",
-                "st_1_sell_trade_type_a_single_ifvg_block_" + suffix,
+                "st_1_sell_type_b_highest_sell_fvg_block",
+                "st_1_sell_type_b_highest_sell_fvg_block_" + suffix,
                 tradeDate,
                 nextDay
         );
+
     }
 }

@@ -124,4 +124,115 @@ public class MasterCandleRepository {
         return stockIds;
     }
 
+    public double getClosePrice(
+            long stockId,
+            Date tradeDate,
+            Time candleTime
+    ) throws Exception {
+
+        String sql = """
+        SELECT close
+        FROM master_candle
+        WHERE stock_id = ?
+          AND trade_date = ?
+          AND candle_time = ?
+    """;
+
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, stockId);
+            ps.setDate(2, tradeDate);
+            ps.setTime(3, candleTime);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getDouble("close");
+                }
+            }
+        }
+
+        return 0;
+    }
+
+    public PreviousMacdValues getPreviousMacdValues(
+            long stockId,
+            Date tradeDate,
+            Time candleTime
+    ) throws Exception {
+
+        String sql = """
+        SELECT fast_ema, slow_ema, signal
+        FROM master_candle
+        WHERE stock_id = ?
+          AND (trade_date, candle_time) < (?, ?)
+        ORDER BY trade_date DESC, candle_time DESC
+        LIMIT 1
+    """;
+
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, stockId);
+            ps.setDate(2, tradeDate);
+            ps.setTime(3, candleTime);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+
+                    PreviousMacdValues prev = new PreviousMacdValues();
+
+                    prev.fastEMA = rs.getDouble("fast_ema");
+                    prev.slowEMA = rs.getDouble("slow_ema");
+                    prev.signal = rs.getDouble("signal");
+
+                    return prev;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public void updateMacd(
+            Connection conn,
+            long stockId,
+            Date tradeDate,
+            Time candleTime,
+            double fastEMA,
+            double slowEMA,
+            double macd,
+            double signal,
+            double histogram
+    ) throws Exception {
+
+        String sql = """
+        UPDATE master_candle
+        SET fast_ema = ?,
+            slow_ema = ?,
+            macd = ?,
+            signal = ?,
+            histogram = ?
+        WHERE stock_id = ?
+          AND trade_date = ?
+          AND candle_time = ?
+    """;
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setDouble(1, fastEMA);
+            ps.setDouble(2, slowEMA);
+            ps.setDouble(3, macd);
+            ps.setDouble(4, signal);
+            ps.setDouble(5, histogram);
+
+            ps.setLong(6, stockId);
+            ps.setDate(7, tradeDate);
+            ps.setTime(8, candleTime);
+
+            ps.executeUpdate();
+        }
+    }
+
 }

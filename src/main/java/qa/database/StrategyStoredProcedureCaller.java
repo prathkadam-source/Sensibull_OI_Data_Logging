@@ -56,6 +56,54 @@ public class StrategyStoredProcedureCaller {
                 + tradeDate + " " + candleTime + " | ");
     }
 
+    public void update_histogram_candle_color_and_crossover_slot(Connection conn, Date tradeDate, Time candleTime) throws SQLException  {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_update_histogram_candle_color_and_crossover_slot at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_update_histogram_candle_color_and_crossover_slot(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_update_histogram_candle_color_and_crossover_slot | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+
+    public void update_sma_12_of_histogram_for_slot(Connection conn, Date tradeDate, Time candleTime) throws SQLException  {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_update_sma_12_of_histogram_for_slot at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_update_sma_12_of_histogram_for_slot(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_update_sma_12_of_histogram_for_slot | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+
     public void update_supertrnd_values_of_master_candle_table(Connection conn, Date tradeDate, Time candleTime) throws SQLException  {
 
         ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
@@ -874,6 +922,83 @@ public class StrategyStoredProcedureCaller {
 
     }
 
+    //ST_2_A
+    public void sp_ST_2_A_Sell_Cndt_1_Find_Highest_High(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_2_A_Sell_Cndt_1_Find_Highest_High at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_ST_2_A_Sell_Cndt_1_Find_Highest_High(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_2_A_Sell_Cndt_1_Find_Highest_High | "
+                + tradeDate + " " + candleTime + " | ");
+
+    }
+
+    public void sp_ST_2_A_Sell_Common_Failed_Of_Higher_High(Connection conn,Date tradeDate, Time candleTime, String filter_conditions) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_2_A_Sell_Common_Failed_Of_Higher_High at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_ST_2_A_Sell_Common_Failed_Of_Higher_High(?, ?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+            cs.setString(3, filter_conditions);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_2_A_Sell_Common_Failed_Of_Higher_High | "
+                + tradeDate + " " + candleTime + " | ");
+
+    }
+
+    public void sp_ST_2_A_Sell_Cndt_2_Find_Lowest_High(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_2_A_Sell_Cndt_2_Find_Lowest_High at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_ST_2_A_Sell_Cndt_2_Find_Lowest_High(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_2_A_Sell_Cndt_2_Find_Lowest_High | "
+                + tradeDate + " " + candleTime + " | ");
+
+    }
+
 //    public void execute_all_technical_indicators(Date tradeDate, Time candleTime) {
 //
 //        String sql = "CALL sp_wrapper_execute_all_technical_indicators(?, ?)";
@@ -931,24 +1056,34 @@ public class StrategyStoredProcedureCaller {
             //hence calling indicator separately
            // execute_all_technical_indicators(conn, tradeDate, candleTime);
 //            update_buy_and_sell_fvg_for_slot(conn, tradeDate, candleTime);
-            execute_all_fvgs_sps_of_master_candle_table(conn, tradeDate, candleTime);
+            // Common for mater_candle
+//            execute_all_fvgs_sps_of_master_candle_table(conn, tradeDate, candleTime);
+//
 //            updateSMA12(conn, tradeDate, candleTime);
-            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
+//
+//            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
+//            update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candleTime);
+//            update_sma_12_of_histogram_for_slot(conn, tradeDate, candleTime);
+//
 //            update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
 
             //New Strategy
             //step 1:
+            sp_ST_2_A_Sell_Cndt_1_Find_Highest_High(conn, tradeDate, candleTime);
+            sp_ST_2_A_Sell_Common_Failed_Of_Higher_High(conn, tradeDate, candleTime,"condition_1,condition_2");
+            sp_ST_2_A_Sell_Cndt_2_Find_Lowest_High(conn, tradeDate, candleTime);
+            //-----------------------------
 
-            sp_ST_1_Sell_Type_B_Cndt_2A_Failing_Of_Setup_Before_Trigger(conn, tradeDate, candleTime);
-            sp_ST_1_Sell_Type_B_Cndt_3A_Failing_Of_Setup_After_Trigger(conn, tradeDate, candleTime);
-            sp_ST_1_Sell_Type_B_Cndt_4A_Failing_Of_Setup_After_Rollover(conn, tradeDate, candleTime);
-
-           // step 2:
-            sp_ST_1_Sell_Type_B_Cndt_1_Filter_Retested_highest_Sell_FVG(conn, tradeDate, candleTime);
-            sp_ST_1_Sell_Type_B_Cndt_2_Verify_Unbroken_Buy_FVG_Exist(conn, tradeDate, candleTime);
-            sp_ST_1_Sell_Type_B_Cndt_2_B_Update_Confirmed_Setup_Low_Price(conn, tradeDate, candleTime);
-            sp_ST_1_Sell_Type_B_Cndt_3_Entry_Once_Price_Closed_Below_Setup(conn, tradeDate, candleTime);
-            sp_ST_1_Sell_Type_B_Cndt_4_MACD_Histo_Rollover(conn, tradeDate, candleTime);
+//            sp_ST_1_Sell_Type_B_Cndt_2A_Failing_Of_Setup_Before_Trigger(conn, tradeDate, candleTime);
+//            sp_ST_1_Sell_Type_B_Cndt_3A_Failing_Of_Setup_After_Trigger(conn, tradeDate, candleTime);
+//            sp_ST_1_Sell_Type_B_Cndt_4A_Failing_Of_Setup_After_Rollover(conn, tradeDate, candleTime);
+//
+//           // step 2:
+//            sp_ST_1_Sell_Type_B_Cndt_1_Filter_Retested_highest_Sell_FVG(conn, tradeDate, candleTime);
+//            sp_ST_1_Sell_Type_B_Cndt_2_Verify_Unbroken_Buy_FVG_Exist(conn, tradeDate, candleTime);
+//            sp_ST_1_Sell_Type_B_Cndt_2_B_Update_Confirmed_Setup_Low_Price(conn, tradeDate, candleTime);
+//            sp_ST_1_Sell_Type_B_Cndt_3_Entry_Once_Price_Closed_Below_Setup(conn, tradeDate, candleTime);
+//            sp_ST_1_Sell_Type_B_Cndt_4_MACD_Histo_Rollover(conn, tradeDate, candleTime);
 
             // Add MACD step here
 //            ST_1_Sell_Type_A_Cndt_7_verify_MACD_Histo_Rollover(conn, tradeDate, candleTime);

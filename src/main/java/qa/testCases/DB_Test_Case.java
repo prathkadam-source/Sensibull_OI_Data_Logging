@@ -125,10 +125,10 @@ public class DB_Test_Case extends BaseTest {
             // Update data for back dates
 //            LocalDate endDate   = LocalDate.now();
 //            LocalDate startDate = endDate.minusMonths(3);
-//            LocalDate startDate = LocalDate.of(2025, 12, 18);
-////            LocalDate endDate   = LocalDate.of(2026, 1, 22);
-            LocalDate startDate = LocalDate.of(2026, 03, 10);
-            LocalDate endDate   = LocalDate.of(2026, 03, 10);
+//            LocalDate startDate = LocalDate.of(2026, 3, 12);
+//            LocalDate endDate   = LocalDate.of(2026, 3, 13);
+            LocalDate startDate = LocalDate.of(2025, 9, 21);
+            LocalDate endDate   = LocalDate.of(2025, 9, 30);
             seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
 
 

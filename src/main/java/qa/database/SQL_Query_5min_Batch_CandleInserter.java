@@ -108,7 +108,7 @@ public class SQL_Query_5min_Batch_CandleInserter {
 // 🔥 HARD CLEAN: delete all candles for a trade date
 // ------------------------------------------------------------------
     private static final String DELETE_BY_DATE_SQL =
-            "DELETE FROM st_2_a_sell_hh_to_lh_breakout WHERE st_main_hh_occurence_date = ?";
+            "DELETE FROM st_2_a_sell_hh_to_lh_breakout WHERE st_main_hh_price_occurence_date = ?";
 
     /**
      * Deletes all strategy_1_sell_trades rows for a given trade date.
@@ -128,7 +128,7 @@ public class SQL_Query_5min_Batch_CandleInserter {
 
             System.out.println(
                     "[" + ts + "] 🔥 Deleted " + deleted +
-                            " rows from st_2_a_sell_hh_to_lh_breakout for st_main_hh_occurence_date = " + tradeDate
+                            " rows from st_2_a_sell_hh_to_lh_breakout for st_main_hh_price_occurence_date = " + tradeDate
             );
 
         } catch (Exception e) {

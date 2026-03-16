@@ -55,8 +55,8 @@ public class DailyPartitionInitializer {
         // st_1_sell_type_b_highest_Sell_fvg_block_YYYY_MM_DD
         createPartitionIfNotExists(
                 dataSource,
-                "st_2_a_sell_hh_to_lh_breakout",
-                "st_2_a_sell_hh_to_lh_breakout_" + suffix,
+                "st_7_a_sell_ll_to_lh_breakout",
+                "st_7_a_sell_ll_to_lh_breakout_" + suffix,
                 today,
                 tomorrow
         );
@@ -184,8 +184,8 @@ public class DailyPartitionInitializer {
 
         createPartitionIfNotExists(
                 dataSource,
-                "st_2_a_sell_hh_to_lh_breakout",
-                "st_2_a_sell_hh_to_lh_breakout_" + suffix,
+                "st_7_a_sell_ll_to_lh_breakout",
+                "st_7_a_sell_ll_to_lh_breakout_" + suffix,
                 tradeDate,
                 nextDay
         );

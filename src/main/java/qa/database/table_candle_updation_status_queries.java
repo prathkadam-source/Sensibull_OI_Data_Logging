@@ -407,9 +407,9 @@ public class table_candle_updation_status_queries {
             String startTime = buildDateTimeString(tradeDate,"09:15:00");
             String endTime   = buildDateTimeString(tradeDate,"15:30:00");
 
-            System.out.println("⬇ Downloading data from TrueData");
-            downloadAndUploadBlocking(tradeDate, startTime, endTime);
-            System.out.println("✅ Download completed");
+//            System.out.println("⬇ Downloading data from TrueData");
+//            downloadAndUploadBlocking(tradeDate, startTime, endTime);
+//            System.out.println("✅ Download completed");
 
             // 🧹 Remove dirty 15:30 candle if exists in master_candle table
             inserter.cleanup1530Candle(tradeDate);
@@ -429,10 +429,10 @@ public class table_candle_updation_status_queries {
             int candleCounter = 0;
             for (LocalTime candleTime : candleTimes) {
 
-//                strategyCaller.callAllStoredProcedure(
-//                        Date.valueOf(tradeDate),
-//                        Time.valueOf(candleTime)
-//                );
+                strategyCaller.callAllStoredProcedure(
+                        Date.valueOf(tradeDate),
+                        Time.valueOf(candleTime)
+                );
 
 
                 candleCounter++;

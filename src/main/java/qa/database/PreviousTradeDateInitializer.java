@@ -6,117 +6,96 @@ import java.time.LocalDate;
 
 public class PreviousTradeDateInitializer {
 
-    // 🔹 Default → today
+    // -------------------------------
+    // Daily execution
+    // -------------------------------
     public static void verifyAndFix(DataSource dataSource) {
-        verifyAndFix(dataSource, LocalDate.now());
+
+        LocalDate today = LocalDate.now();
+        verifyAndFixRange(dataSource, today, today);
     }
 
-    // 🔹 Reusable for backfill / recovery
-    public static void verifyAndFix(
+    // -------------------------------
+    // Backfill execution
+    // -------------------------------
+    public static void verifyAndFixRange(
             DataSource dataSource,
-            LocalDate currentTradeDate
-    ) {
+            LocalDate startDate,
+            LocalDate endDate) {
 
-        try (Connection conn = dataSource.getConnection()) {
+        String prevDateQuery =
+                "SELECT MAX(trade_date) " +
+                        "FROM master_candle " +
+                        "WHERE trade_date < ?";
 
-            /*
-             * 1️⃣ Find the effective trading date
-             *     (latest trade_date <= currentTradeDate)
-             */
-            String effectiveTradeDateSql =
-                    "SELECT DISTINCT trade_date " +
-                            "FROM master_candle " +
-                            "WHERE trade_date <= ? " +
-                            "ORDER BY trade_date DESC " +
-                            "LIMIT 1";
+        String insertSql =
+                "INSERT INTO previous_trade_date_table(trade_date, previous_trade_date) " +
+                        "VALUES (?, ?) " +
+                        "ON CONFLICT (trade_date) DO NOTHING";
 
-            LocalDate tradeDate;
+        try (
+                Connection conn = dataSource.getConnection();
+                PreparedStatement psPrev = conn.prepareStatement(prevDateQuery);
+                PreparedStatement insert = conn.prepareStatement(insertSql)
+        ) {
 
-            try (PreparedStatement ps =
-                         conn.prepareStatement(effectiveTradeDateSql)) {
+            LocalDate current = startDate;
+            int inserted = 0;
 
-                ps.setDate(1, Date.valueOf(currentTradeDate));
+            while (!current.isAfter(endDate)) {
 
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (!rs.next()) {
-                        System.out.println(
-                                "No trading data found on or before " + currentTradeDate
-                        );
-                        return;
-                    }
-                    tradeDate = rs.getDate(1).toLocalDate();
+                Date currentSqlDate = Date.valueOf(current);
+
+                // 🔹 Find previous trading date from master_candle
+                psPrev.setDate(1, currentSqlDate);
+                ResultSet rsPrev = psPrev.executeQuery();
+
+                if (!rsPrev.next() || rsPrev.getDate(1) == null) {
+
+                    System.out.println(
+                            "⚠ No previous trading date found in master_candle for "
+                                    + current
+                    );
+
+                    current = current.plusDays(1);
+                    continue;
                 }
-            }
 
-            /*
-             * 2️⃣ Find previous trading date
-             */
-            String prevTradeDateSql =
-                    "SELECT DISTINCT trade_date " +
-                            "FROM master_candle " +
-                            "WHERE trade_date < ? " +
-                            "ORDER BY trade_date DESC " +
-                            "LIMIT 1";
+                Date prevDateSql = rsPrev.getDate(1);
+                LocalDate prevDate = prevDateSql.toLocalDate();
 
-            LocalDate previousTradeDate;
+                insert.setDate(1, currentSqlDate);
+                insert.setDate(2, prevDateSql);
 
-            try (PreparedStatement ps =
-                         conn.prepareStatement(prevTradeDateSql)) {
+                int rows = insert.executeUpdate();
 
-                ps.setDate(1, Date.valueOf(tradeDate));
-
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (!rs.next()) {
-                        System.out.println(
-                                "No previous trading date found before " + tradeDate
-                        );
-                        return;
-                    }
-                    previousTradeDate = rs.getDate(1).toLocalDate();
+                if (rows > 0) {
+                    System.out.println(
+                            "Trading date : "
+                                    + current
+                                    + " → Previous date : "
+                                    + prevDate
+                    );
+                    inserted++;
                 }
+
+                current = current.plusDays(1);
             }
 
-            /*
-             * 3️⃣ Check if mapping already exists
-             */
-            String existsSql =
-                    "SELECT 1 FROM previous_trade_date_table WHERE trade_date = ?";
-
-            try (PreparedStatement check = conn.prepareStatement(existsSql)) {
-                check.setDate(1, Date.valueOf(tradeDate));
-
-                try (ResultSet rs = check.executeQuery()) {
-                    if (rs.next()) {
-                        // idempotent behavior
-                        return;
-                    }
-                }
+            if (inserted == 0) {
+                System.out.println(
+                        "No new previous-trade-date mappings created for range "
+                                + startDate + " → " + endDate
+                                + ", as previous date already exists"
+                );
             }
-
-            /*
-             * 4️⃣ Insert mapping
-             */
-            String insertSql =
-                    "INSERT INTO previous_trade_date_table " +
-                            "(trade_date, previous_trade_date) " +
-                            "VALUES (?, ?)";
-
-            try (PreparedStatement insert =
-                         conn.prepareStatement(insertSql)) {
-
-                insert.setDate(1, Date.valueOf(tradeDate));
-                insert.setDate(2, Date.valueOf(previousTradeDate));
-                insert.executeUpdate();
-            }
-
-            System.out.println(
-                    "Inserted previous trade date mapping: " +
-                            tradeDate + " -> " + previousTradeDate
-            );
 
         } catch (Exception e) {
+
             throw new RuntimeException(
-                    "Failed to verify previous trade date for " + currentTradeDate, e
+                    "Previous trade date initialization failed for range "
+                            + startDate + " → " + endDate,
+                    e
             );
         }
     }

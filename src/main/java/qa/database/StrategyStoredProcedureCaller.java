@@ -1338,17 +1338,17 @@ public class StrategyStoredProcedureCaller {
             // Latest Common for mater_candle
             execute_all_fvgs_sps_of_master_candle_table(conn, tradeDate, candleTime);
 //////
-//            updateSMA12(conn, tradeDate, candleTime);
+            updateSMA12(conn, tradeDate, candleTime);
+
+            update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
 //
-//            update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
-////
-//            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
-//            update_sma_12_of_histogram_for_slot(conn, tradeDate, candleTime);
-//
-//            update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candleTime);
-//            update_histogram_red_green_combo_lowest_value(conn, tradeDate, candleTime);
-//            update_histogram_green_red_combo_highest_value(conn, tradeDate, candleTime);
-//
+            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
+            update_sma_12_of_histogram_for_slot(conn, tradeDate, candleTime);
+
+            update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candleTime);
+            update_histogram_red_green_combo_lowest_value(conn, tradeDate, candleTime);
+            update_histogram_green_red_combo_highest_value(conn, tradeDate, candleTime);
+
 //            //New Strategy
 //            //ST_3_A_Sell
 //            //step 1:

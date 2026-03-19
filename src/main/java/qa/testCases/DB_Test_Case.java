@@ -71,7 +71,7 @@ public class DB_Test_Case extends BaseTest {
 
             // pre-condition -2
             PreviousTradeDateInitializer.verifyAndFix(dataSource);
-            System.out.println("Previous Trade Date Initialization completed");
+//            System.out.println("Previous Trade Date Initialization completed");
 
             StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
             System.out.println("StrategyStoredProcedureCaller initialized");
@@ -124,11 +124,15 @@ public class DB_Test_Case extends BaseTest {
 
             // Update data for back dates
 //            LocalDate endDate   = LocalDate.now();
-//            LocalDate startDate = endDate.minusMonths(3);
-//            LocalDate startDate = LocalDate.of(2026, 3, 12);
-//            LocalDate endDate   = LocalDate.of(2026, 3, 13);
-            LocalDate startDate = LocalDate.of(2026, 3, 12);
-            LocalDate endDate   = LocalDate.of(2026, 3, 16);
+////            LocalDate startDate = endDate.minusMonths(3);
+            LocalDate startDate = LocalDate.of(2026, 3, 19);
+            LocalDate endDate   = LocalDate.of(2026, 3, 19);
+//            LocalDate startDate = LocalDate.of(2026, 2, 13);
+//            LocalDate endDate   = LocalDate.of(2026, 2, 20);
+
+            // Initialize previous trade date mapping
+            PreviousTradeDateInitializer.verifyAndFixRange(dataSource,startDate, endDate);
+
             seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
 
 

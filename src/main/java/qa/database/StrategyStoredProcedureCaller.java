@@ -3,12 +3,14 @@ package qa.database;
 import javax.sql.DataSource;
 import java.sql.*;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 import qa.commonfuctions.Constants;
 import qa.technicalIndicators.Fast_MACD_HFT;
-import qa.technicalIndicators.Ta4j_Lib_Inbuild_Tech_Indicator;
 
+import static qa.database.CandleTableConstants.MASTER_CANDLE_15M;
+import static qa.database.CandleTableConstants.MASTER_CANDLE_5M;
 import static qa.database.database_fuctions.dataSource;
 
 
@@ -32,6 +34,13 @@ public class StrategyStoredProcedureCaller {
 //                new table_candle_updation_status_queries(dataSource, this);
     }
 
+    // 15 min restriction
+    private boolean is15MinExecutionTime(Time candleTime) {
+        LocalTime localTime = candleTime.toLocalTime();
+        return localTime.getMinute() % 15 == 0;
+    }
+
+    // <editor-fold desc="master_candle 5 Min candle">
     public void updateSMA12(Connection conn, Date tradeDate, Time candleTime) throws SQLException  {
 
         ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
@@ -271,7 +280,34 @@ public class StrategyStoredProcedureCaller {
         System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_update_retesting_status_of_sell_fvg_block | "
                 + tradeDate + " " + candleTime + " | ");
     }
+    // </editor-fold>
 
+    // <editor-fold desc="15 Min candle">
+    public void sp_insert_15m_candle_from_5m(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_sp_insert_15m_candle_from_5m at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_sp_insert_15m_candle_from_5m(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_sp_insert_15m_candle_from_5m | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+
+    // </editor-fold>
     public void ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
 
         ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
@@ -1322,6 +1358,8 @@ public class StrategyStoredProcedureCaller {
 
     }
 
+
+
     public void callAllStoredProcedure(Date tradeDate, Time candleTime) {
 
 //        Date tradeDate  = Date.valueOf(currentCandleSlot.toLocalDate());
@@ -1330,41 +1368,61 @@ public class StrategyStoredProcedureCaller {
 
             conn.setAutoCommit(false);  // SPs manage transactions internally
 
-            //Commenting out below as there an issue for MACD histgram calculation
-            //hence calling indicator separately
-           // execute_all_technical_indicators(conn, tradeDate, candleTime);
-//            update_buy_and_sell_fvg_for_slot(conn, tradeDate, candleTime);
+            // <editor-fold desc="5 min master_candle">
 
-            // Latest Common for mater_candle
-            execute_all_fvgs_sps_of_master_candle_table(conn, tradeDate, candleTime);
-//////
-            updateSMA12(conn, tradeDate, candleTime);
+                // <editor-fold desc="5 min common sps">
+                execute_all_fvgs_sps_of_master_candle_table(conn, tradeDate, candleTime);
 
-            update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
-//
-            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
-            update_sma_12_of_histogram_for_slot(conn, tradeDate, candleTime);
+                updateSMA12(conn, tradeDate, candleTime);
 
-            update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candleTime);
-            update_histogram_red_green_combo_lowest_value(conn, tradeDate, candleTime);
-            update_histogram_green_red_combo_highest_value(conn, tradeDate, candleTime);
+                update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
 
-//            //New Strategy
-//            //ST_3_A_Sell
-//            //step 1:
-//
-//            //Note : Keep 'condition_1' only DO NOT ADD 'condition_2' , otherwise code won't work
-            sp_ST_7_A_Sell_Cndt_1A_2A_Failing_Of_LL_Structure(conn, tradeDate, candleTime,"condition_1");
-            sp_ST_7_A_Sell_Cndt_3A_4A_Failing_Of_HH_Structure(conn, tradeDate, candleTime,"condition_3,condition_4");
-            sp_ST_7_A_Sell_Cndt_5A_6A_Failing_Of_Retested_FVG(conn, tradeDate, candleTime,"condition_5,condition_6");
+                macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime, MASTER_CANDLE_5M);
+                update_sma_12_of_histogram_for_slot(conn, tradeDate, candleTime);
 
-            sp_ST_7_A_Sell_Cndt_1_Find_Lowest_Low(conn, tradeDate, candleTime);
-            sp_ST_7_A_Sell_Cndt_2_Price_Closed_Above_LH(conn, tradeDate, candleTime);
-            sp_ST_7_A_Sell_Cndt_3_Higher_High_Formed(conn, tradeDate, candleTime);
-            sp_ST_7_A_Sell_Cndt_4_Price_Closed_Below_LL(conn, tradeDate, candleTime);
-            sp_ST_7_A_Sell_Cndt_5_Get_Retested_FVG_After_Setup_Breakout(conn, tradeDate, candleTime);
-            sp_ST_7_A_Sell_Cndt_6_MACD_Histo_Rollover(conn, tradeDate, candleTime);
-            sp_ST_7_A_Sell_Cndt_6_B_Rank_The_Retested_FVG(conn, tradeDate, candleTime);
+                update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candleTime);
+                update_histogram_red_green_combo_lowest_value(conn, tradeDate, candleTime);
+                update_histogram_green_red_combo_highest_value(conn, tradeDate, candleTime);
+                // </editor-fold>
+
+                // <editor-fold desc="5 min strategies sps">
+                //Note : Keep 'condition_1' only DO NOT ADD 'condition_2' , otherwise code won't work
+                sp_ST_7_A_Sell_Cndt_1A_2A_Failing_Of_LL_Structure(conn, tradeDate, candleTime,"condition_1");
+                sp_ST_7_A_Sell_Cndt_3A_4A_Failing_Of_HH_Structure(conn, tradeDate, candleTime,"condition_3,condition_4");
+                sp_ST_7_A_Sell_Cndt_5A_6A_Failing_Of_Retested_FVG(conn, tradeDate, candleTime,"condition_5,condition_6");
+
+                sp_ST_7_A_Sell_Cndt_1_Find_Lowest_Low(conn, tradeDate, candleTime);
+                sp_ST_7_A_Sell_Cndt_2_Price_Closed_Above_LH(conn, tradeDate, candleTime);
+                sp_ST_7_A_Sell_Cndt_3_Higher_High_Formed(conn, tradeDate, candleTime);
+                sp_ST_7_A_Sell_Cndt_4_Price_Closed_Below_LL(conn, tradeDate, candleTime);
+                sp_ST_7_A_Sell_Cndt_5_Get_Retested_FVG_After_Setup_Breakout(conn, tradeDate, candleTime);
+                sp_ST_7_A_Sell_Cndt_6_MACD_Histo_Rollover(conn, tradeDate, candleTime);
+                sp_ST_7_A_Sell_Cndt_6_B_Rank_The_Retested_FVG(conn, tradeDate, candleTime);
+
+                // </editor-fold>
+
+            // </editor-fold>
+
+            // <editor-fold desc="15 min master_candle">
+                // 15 min candle calculation
+                if (is15MinExecutionTime(candleTime)) {
+
+                    System.out.println("⏱️ 15-min execution time → " + candleTime);
+
+                    // <editor-fold desc="15 min common sps">
+                        // ONLY trigger 15-min SP here
+                        sp_insert_15m_candle_from_5m(conn, tradeDate, candleTime);
+                    // </editor-fold>
+
+                    // <editor-fold desc="15 min strategies sps">
+                    // </editor-fold>
+
+                }
+
+            // </editor-fold>
+
+
+
             //-----------------------------
             //step 1:
 //            sp_ST_2_A_Sell_Common_Failed_Of_Higher_High(conn, tradeDate, candleTime,"condition_1,condition_2");
@@ -1511,7 +1569,7 @@ public class StrategyStoredProcedureCaller {
             update_retesting_status_of_buy_fvg_block(conn, tradeDate, candleTime);
             update_retesting_status_of_sell_fvg_block(conn, tradeDate, candleTime);
             updateSMA12(conn, tradeDate, candleTime);
-            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime);
+            macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime,MASTER_CANDLE_5M);
             update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
 
             conn.commit();               // ✅ commit once

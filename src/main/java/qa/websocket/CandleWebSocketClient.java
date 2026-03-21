@@ -43,11 +43,11 @@ public class CandleWebSocketClient {
 //
 //    private StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
 
-//    table_candle_updation_status_queries seeder =
+    //    table_candle_updation_status_queries seeder =
 //            new table_candle_updation_status_queries(dataSource, strategyCaller, inserter);
     //private table_candle_updation_status_queries updator;
 //    private StrategyStoredProcedureCaller strategyCaller;
-    public String currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+    //public String currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
     public static Map<String, Long> symbolMap =  SymbolConfigLoader.loadSymbolMap("config/Stocks_Symbol_And_Ids.properties");
     public static List<String> symbols = new ArrayList<>(symbolMap.keySet());
     public static final int EXPECTED_STOCK_COUNT = symbols.size();  // Currently it is 50 , later it will be 210 approx
@@ -55,6 +55,9 @@ public class CandleWebSocketClient {
     // Candle tracking
     private LocalDateTime currentCandleSlot = null;
     private AtomicInteger receivedCount = new AtomicInteger(0);
+
+    // 🔥 FIX: NON-BLOCKING DB + STRATEGY
+    private ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
 
     // Buffers
     private static final Map<String, Candle> candleBuffer = new ConcurrentHashMap<>();
@@ -74,7 +77,7 @@ public class CandleWebSocketClient {
         FULL_SILENCE,     // no heartbeat + no bar
         BAR_DELAY         // heartbeat ok but bar missing
     }
-//    private final EnumSet<FeedAlertType> activeAlerts = EnumSet.noneOf(FeedAlertType.class);
+    //    private final EnumSet<FeedAlertType> activeAlerts = EnumSet.noneOf(FeedAlertType.class);
     private final Set<FeedAlertType> activeAlerts =  ConcurrentHashMap.newKeySet();
     private final AtomicLong lastAnyMessageAt = new AtomicLong(System.currentTimeMillis());
     private final AtomicLong lastBar5ReceivedAt = new AtomicLong(System.currentTimeMillis());
@@ -87,6 +90,7 @@ public class CandleWebSocketClient {
     //    Defer Reconnect Instead of Skipping It
     private final AtomicBoolean reconnectDeferred = new AtomicBoolean(false);
 
+    String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
     private final ExecutorService reconnectExecutor =
             Executors.newSingleThreadExecutor();
 
@@ -103,6 +107,20 @@ public class CandleWebSocketClient {
     private  LocalTime startTime = LocalTime.parse(prop.getProperty("Start_Time", "09:15:25"));
     private  LocalTime endTime= LocalTime.parse(prop.getProperty("End_Time", "15:31:00"));
     // </editor-fold>
+
+    // 🔥 FIX: Slot timeout handling
+    private final long SLOT_TIMEOUT_MS = 60_000; // 60 sec safety flush
+    private long slotStartTime = 0;
+
+    private String nowTs() {
+        return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+    }
+
+    // 🔥 NEW: Smart flush control
+    private boolean slotReady = false;
+    private long slotReadyTime = 0;
+    private final long GRACE_WAIT_MS = 5000; // 5 sec wait
+
     private static LocalDate afterMarketJobDoneForDate = null;
 
     private final ScheduledExecutorService reconnectWatchdog =
@@ -250,7 +268,13 @@ public class CandleWebSocketClient {
     @OnMessage
     public void onMessage(String message) {
 
-        System.out.println("📩 Message: " + message);
+//        System.out.println("TimeStamp [:" + nowTs() + "] " + " 📩 Message: " + message);
+        // ❌ Skip very large messages (bulk symbol dump)
+//        if (message.length() > 2000) {
+//            // skip logging
+//        } else {
+//            System.out.println("TimeStamp [:" + nowTs() + "] 📩 Message: " + message);
+//        }
 
         try {
             // -----------------------------
@@ -265,6 +289,19 @@ public class CandleWebSocketClient {
 
             JSONObject json = new JSONObject(message);
 
+            // to be removed
+            if (json.has("bar5min") ) {
+
+//                ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+//
+//                System.out.println("[" + ts + "] 📊 5-min candle received");
+                System.out.println("TimeStamp [:" + nowTs() + "] 📩 Message: " + message);
+
+            } else {
+                // skip everything else silently
+                return;
+            }
+
             // ✅ Ignore heartbeat / non-candle messages
             if (!json.has("bar5min")) return;
 
@@ -272,8 +309,10 @@ public class CandleWebSocketClient {
             // 🟢 FIRST BAR ARRIVAL → ARM MONITORING (ONCE)
             // ------------------------------------------------
             if (barMonitoringStarted.compareAndSet(false, true)) {
-                System.out.println("🟢 Bar monitoring started (first bar received)");
+                System.out.println("TimeStamp [:" + nowTs() + "🟢 Bar monitoring started (first bar received)");
             }
+
+
 
             // ------------------------------------------------
             // ✅ REAL 5-MIN BAR RECEIVED
@@ -306,76 +345,115 @@ public class CandleWebSocketClient {
                     bar.getDouble(6)  // volume
             );
 
-            // -----------------------------
-            // 🔐 Detect candle slot change
-            // -----------------------------
-            if (currentCandleSlot == null) {
+            // ------------------------------------------------
+            // 🔥 FIX 1: SLOT CHANGE DETECTION
+            // ------------------------------------------------
+            if (currentCandleSlot != null && !ldt.equals(currentCandleSlot)) {
+
+                System.out.println("⚠️ New slot detected → forcing final flush of previous slot: "
+                        + currentCandleSlot);
+
+                // 🔥 Force final flush ONLY if data exists
+                if (!candleBuffer.isEmpty() && receivedCount.get() > 0) {
+                    logMissingStocks();
+                    flushPartialCandle();
+                }
+
+                slotReady = false; // reset state
+
                 currentCandleSlot = ldt;
+                slotStartTime = System.currentTimeMillis();
             }
 
-            // -----------------------------
-            // 🧺 Buffer candle (FAST)
-            // -----------------------------
-            String key = instrumentId + "_" + ldt;
-            candleBuffer.put(key, candle);
-            int count = receivedCount.incrementAndGet();
+            // ------------------------------------------------
+            // 🔥 FIX 2: INITIAL SLOT SET
+            // ------------------------------------------------
+            if (currentCandleSlot == null) {
+                currentCandleSlot = ldt;
+                slotStartTime = System.currentTimeMillis();
+            }
 
+            // ------------------------------------------------
+            // 🔥 FIX 3: DUPLICATE PROTECTION
+            // ------------------------------------------------
+            String key = instrumentId + "_" + ldt;
+
+            int count = receivedCount.get();
+
+            if (candleBuffer.putIfAbsent(key, candle) == null) {
+                count = receivedCount.incrementAndGet();
+            }
+
+            // ------------------------------------------------
+            // 🔥 FIX 4: TIMEOUT FLUSH (failsafe)
+            // ------------------------------------------------
+            if (currentCandleSlot != null &&
+                    System.currentTimeMillis() - slotStartTime > SLOT_TIMEOUT_MS &&
+                    receivedCount.get() > 0) {
+
+                System.out.println("⏰ Timeout reached → flushing partial slot: " + currentCandleSlot);
+                flushPartialCandle();
+            }
+
+            // ------------------------------------------------
+            // LOGGING
+            // ------------------------------------------------
+            String symbolIdStr = String.format("%.0f", candle.symbol_id());
             System.out.println(
-                    currentTimeStamp + " : ✅ Inserted 5m candle → Count " + count +
-                            " | " + candle.symbol_id() +
-                            " " + candle.tradeDate() +
+                    "TimeStamp [:" + nowTs() + "] "  + " : ✅ Inserted 5m candle → Count " + count +
+                            " | '" + String.format("%.0f", candle.symbol_id()) +
+                            "' , Time : " + candle.tradeDate() +
                             " " + candle.candleTime()
             );
 
-            // ---------------------------------------------------
-            // 🚦 If ALL 200 candles received for this slot
-            // ---------------------------------------------------
+            // 🔥 FIX 5: RELAXED COMPLETION CONDITION
+            // 🔥 NEW LOGIC: SMART COMPLETION (FAST + ACCURATE)
+
+            // ------------------------------------------------
+            // 🚀 CASE 1: FULL DATA → IMMEDIATE FLUSH
+            // ------------------------------------------------
             if (count == EXPECTED_STOCK_COUNT) {
 
-                final LocalDateTime completedSlot = currentCandleSlot;
-                // 🔄 Copy buffer for DB thread
-                final List<Candle> batch = new ArrayList<>(candleBuffer.values());
+                System.out.println("🚀 Full data received (" + count + ") → Immediate flush");
 
-                // UPSERT all 5 min candles data into database
-                this.insertDataIntoDatabase(batch, completedSlot);
+                flushPartialCandle();
 
-                //Call to stored procedure to precess the candle data and filter the stocks
-                Date tradeDate  = Date.valueOf(currentCandleSlot.toLocalDate());
-                Time candleTime  = Time.valueOf(currentCandleSlot.toLocalTime());
-                strategyCaller.callAllStoredProcedure(tradeDate, candleTime);
+                slotReady = false; // reset flag
+                return;
+            }
 
-                // Update
-                seeder.update_All_SP_Execution_Completion_Time_for_slot(tradeDate.toLocalDate(), candleTime.toLocalTime());
+            // ------------------------------------------------
+            // ⏳ CASE 2: NEAR COMPLETE → START GRACE TIMER
+            // ------------------------------------------------
+            if (count >= EXPECTED_STOCK_COUNT - 10 && !slotReady) {
 
-                // 🧹 Reset ingestion state IMMEDIATELY
-                receivedCount.set(0);
-                candleBuffer.clear();
-                currentCandleSlot = null;
+                slotReady = true;
+                slotReadyTime = System.currentTimeMillis();
 
-                // ---------------------------------------------
-                // 🚀 ASYNC DB BATCH INSERT (NON-BLOCKING)
-                // ---------------------------------------------
-////                dbExecutor.submit(() -> {
-//                    try {
-//                        if (!tradingActive.get()) return;
-//                        this.insertDataIntoDatabase(batch, completedSlot);
-//                        strategyCaller.callAllStoredProcedure(completedSlot);
-//                        // -----------------------------------------
-//                        // 🚀 AFTER DB DONE → STRATEGY EXECUTOR
-//                        // -----------------------------------------
-////                        strategyExecutor.submit(() -> {
-////                            try {
-////                                if (!tradingActive.get()) return;
-////                                strategyCaller.callAllStoredProcedure(completedSlot);
-////                            } catch (Exception e) {
-////                                throw new RuntimeException(e);
-////                            }
-////                        });
-//
-//                    } catch (Exception e) {
-//                        e.printStackTrace();
-//                    }
-                };
+                System.out.println("⏳ Partial data (" + count + ") → waiting 5 sec for remaining...");
+            }
+
+            // ------------------------------------------------
+            // ⏰ CASE 3: GRACE TIME OVER → FINAL FLUSH
+            // ------------------------------------------------
+            // 🔥 CRITICAL FIX: Ensure slot flush even if no new messages come
+            if (slotReady &&
+                    System.currentTimeMillis() - slotReadyTime > GRACE_WAIT_MS &&
+                    receivedCount.get() > 0) {
+
+                System.out.println("⏰ Grace timeout reached (no new candles) → forcing flush");
+
+                int finalCount = receivedCount.get();
+                int missing = EXPECTED_STOCK_COUNT - finalCount;
+
+                System.out.println("⚠️ Final received=" + finalCount + " missing=" + missing);
+
+                logMissingStocks();
+
+                flushPartialCandle();
+
+                slotReady = false;
+            }
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -388,18 +466,15 @@ public class CandleWebSocketClient {
     public void onError(Session session, Throwable thr) throws Exception {
 
         thr.printStackTrace();
-        currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
-        System.out.println("[" + currentTimeStamp + " : Execution Stopped -due to error" );
-        TelegramBotSender.sendTelegramMessage("[" + currentTimeStamp + "] [ :Test Execution Failed]  Execution Stopped -due to error");
+        System.out.println("[" + nowTs() + " : Execution Stopped -due to error" );
+        TelegramBotSender.sendTelegramMessage("[" + nowTs() + "] [ :Test Execution Failed]  Execution Stopped -due to error");
     }
 
     // ===================== CLOSE =====================
     @OnClose
     public void onClose(Session session, CloseReason reason) throws Exception {
 
-        currentTimeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
-
-        System.out.println("[" + currentTimeStamp + " : ❌ WebSocket closed: " + reason );
+        System.out.println("[" + nowTs() + " : ❌ WebSocket closed: " + reason );
 //        TelegramBotSender.sendTelegramMessage(
 //                "[" + currentTimeStamp + "] [ : Test Execution Failed] Execution Stopped - " + reason);
     }
@@ -417,61 +492,61 @@ public class CandleWebSocketClient {
     public void insertDataIntoDatabase(List<Candle> batch, LocalDateTime currentCandleSlot) throws Exception {
         //final List<Candle> batch = new ArrayList<>(candleBuffer.values());
         inserter.batchUpsert(batch);
-        System.out.println(currentTimeStamp + " : 🚀 Batch inserted candles in database : " + batch.size());
+        System.out.println("TimeStamp [:" + nowTs() + "] " + " : 🚀 Batch inserted candles in database : " + batch.size());
 
-        // To update candle_updation_status table with completion status nce 5 min batch data is inserted
+        // To update candle_updation_status table with completion status once 5 min batch data is inserted
         seeder.update_Candle_Updation_Status(currentCandleSlot.toLocalDate(), currentCandleSlot.toLocalTime(), Constants.DB_UPDATION_STATUS_COMPLETED);
     }
 
-//    Central Trading Gate
-public boolean canProcessNow() throws Exception {
+    //    Central Trading Gate
+    public boolean canProcessNow() throws Exception {
 
-    LocalTime now = LocalTime.now();
-    LocalDate today = LocalDate.now();
+        LocalTime now = LocalTime.now();
+        LocalDate today = LocalDate.now();
 
-    if (enableStartTimeCheck && now.isBefore(startTime)) {
-        return false;
-    }
-
-    if (enableEndTimeCheck && now.isAfter(endTime)) {
-
-        // 🔁 AFTER-MARKET JOB (RUN ONCE PER DATE)
-        if ("true".equalsIgnoreCase(
-                prop.getProperty("Update_Master_Candle_Table_After_Market_Hours"))) {
-
-            if (!today.equals(afterMarketJobDoneForDate)) {
-
-                System.out.println(
-                        "Market closed at " + now +
-                                ". Running after-market master candle backfill for " + today
-                );
-
-                // AFTER market close
-                seeder.checkNullStatusAndTriggerDownload();
-
-                // 🧹 Remove dirty 15:30 candle if exist
-                inserter.cleanup1530Candle(today);
-
-                // Latch so it runs only once
-                afterMarketJobDoneForDate = today;
-
-            } else {
-                // Optional debug log
-                System.out.println(
-                        "After-market job already executed for " + today + ". Skipping."
-                );
-            }
+        if (enableStartTimeCheck && now.isBefore(startTime)) {
+            return false;
         }
 
-        // 🔍 VERIFY SMA-12 (SAFE TO RUN MULTIPLE TIMES)
-        //Todo : enable below line after holiday
+        if (enableEndTimeCheck && now.isAfter(endTime)) {
+
+            // 🔁 AFTER-MARKET JOB (RUN ONCE PER DATE)
+            if ("true".equalsIgnoreCase(
+                    prop.getProperty("Update_Master_Candle_Table_After_Market_Hours"))) {
+
+                if (!today.equals(afterMarketJobDoneForDate)) {
+
+                    System.out.println(
+                            "Market closed at " + now +
+                                    ". Running after-market master candle backfill for " + today
+                    );
+
+                    // AFTER market close
+                    seeder.checkNullStatusAndTriggerDownload();
+
+                    // 🧹 Remove dirty 15:30 candle if exist
+                    inserter.cleanup1530Candle(today);
+
+                    // Latch so it runs only once
+                    afterMarketJobDoneForDate = today;
+
+                } else {
+                    // Optional debug log
+                    System.out.println(
+                            "After-market job already executed for " + today + ". Skipping."
+                    );
+                }
+            }
+
+            // 🔍 VERIFY SMA-12 (SAFE TO RUN MULTIPLE TIMES)
+            //Todo : enable below line after holiday
 //        verifySma12AndShutdownIfReady(today);
 
-        return false;
-    }
+            return false;
+        }
 
-    return true;
-}
+        return true;
+    }
 
 
     private void verifySma12AndShutdownIfReady(LocalDate tradeDate) throws Exception {
@@ -512,7 +587,7 @@ public boolean canProcessNow() throws Exception {
 
         // ❌ Timeout reached
         TelegramBotSender.sendTelegramMessage(
-                "[" + currentTimeStamp +
+                "[" + nowTs() +
                         "] ❌ SMA-12 still missing after " +
                         MAX_WAIT_MINUTES + " minutes. Manual intervention required."
         );
@@ -562,7 +637,7 @@ public boolean canProcessNow() throws Exception {
 //                if (activeAlerts.add(FeedAlertType.BAR_DELAY)) {
 //                    try {
 //                        TelegramBotSender.sendTelegramMessage(
-//                                "[" + currentTimeStamp + "] ⚠️ TrueData BAR DELAY\n" +
+//                                "[" + nowTs() + "] ⚠️ TrueData BAR DELAY\n" +
 //                                        "Heartbeat active but 5-min candle missing > 6 minutes."
 //                        );
 //                    } catch (Exception e) {
@@ -630,6 +705,23 @@ public boolean canProcessNow() throws Exception {
                     //TODO activate it later
 //                    reconnectWebSocketSafely("FULL_SILENCE");
                 }
+            }
+
+            if (slotReady &&
+                    System.currentTimeMillis() - slotReadyTime > GRACE_WAIT_MS &&
+                    receivedCount.get() > 0) {
+
+                System.out.println("⏰ [Scheduler] Grace timeout → forcing flush");
+
+                int finalCount = receivedCount.get();
+                int missing = EXPECTED_STOCK_COUNT - finalCount;
+
+                System.out.println("⚠️ Final received=" + finalCount + " missing=" + missing);
+
+                logMissingStocks();
+                flushPartialCandle();
+
+                slotReady = false;
             }
 
         } catch (Exception e) {
@@ -841,12 +933,78 @@ public boolean canProcessNow() throws Exception {
                 activeAlerts.clear();
                 try {
                     TelegramBotSender.sendTelegramMessage(
-                            "[" + currentTimeStamp + "] ✅ TrueData feed RECOVERED"
+                            "[" + nowTs() + "] ✅ TrueData feed RECOVERED"
                     );
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
             }
+        }
+    }
+
+    private void flushPartialCandle() {
+
+        try {
+            if (currentCandleSlot == null || candleBuffer.isEmpty()) return;
+
+            int count = receivedCount.get();
+
+            System.out.println("⚠️ Flushing partial slot: received="
+                    + count + " expected=" + EXPECTED_STOCK_COUNT);
+
+            List<Candle> batch = new ArrayList<>(candleBuffer.values());
+
+            // 🔥 CAPTURE SLOT (VERY IMPORTANT)
+            final LocalDateTime slot = currentCandleSlot;
+
+            Date tradeDate  = Date.valueOf(currentCandleSlot.toLocalDate());
+            Time candleTime  = Time.valueOf(currentCandleSlot.toLocalTime());
+            dbExecutor.submit(() -> {
+                try {
+                    insertDataIntoDatabase(batch, slot);   // ✅ use captured slot
+
+                    strategyCaller.callAllStoredProcedure(tradeDate, candleTime);
+
+                    seeder.update_All_SP_Execution_Completion_Time_for_slot(
+                            tradeDate.toLocalDate(),
+                            candleTime.toLocalTime()
+                    );
+
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            });
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            receivedCount.set(0);
+            candleBuffer.clear();
+            currentCandleSlot = null;
+        }
+    }
+
+    private void logMissingStocks() {
+
+        try {
+            Set<String> receivedKeys = candleBuffer.keySet();
+
+            List<Long> missingStockIds = new ArrayList<>();
+
+            for (Map.Entry<String, Long> entry : symbolMap.entrySet()) {
+
+                Long instrumentId = entry.getValue();
+                String expectedKey = instrumentId + "_" + currentCandleSlot;
+
+                if (!receivedKeys.contains(expectedKey)) {
+                    missingStockIds.add(instrumentId);
+                }
+            }
+
+            System.out.println("❌ Missing Stock IDs: " + missingStockIds);
+
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 }

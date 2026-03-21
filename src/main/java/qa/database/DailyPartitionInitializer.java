@@ -28,6 +28,14 @@ public class DailyPartitionInitializer {
 
         createPartitionIfNotExists(
                 dataSource,
+                "master_candle_15m",
+                "master_candle_15m_" + suffix,
+                today,
+                tomorrow
+        );
+
+        createPartitionIfNotExists(
+                dataSource,
                 "candle_updation_status",
                 "candle_updation_status_" + suffix,
                 today,
@@ -154,6 +162,14 @@ public class DailyPartitionInitializer {
                 dataSource,
                 "master_candle",
                 "master_candle_" + suffix,
+                tradeDate,
+                nextDay
+        );
+
+        createPartitionIfNotExists(
+                dataSource,
+                "master_candle_15m",
+                "master_candle_15m_" + suffix,
                 tradeDate,
                 nextDay
         );

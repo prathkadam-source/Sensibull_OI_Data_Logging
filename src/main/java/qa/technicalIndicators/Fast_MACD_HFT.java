@@ -24,33 +24,29 @@ public class Fast_MACD_HFT {
         this.repo = repo;
     }
 
-    public void MacdCalculatorForHistogram(
-            Connection conn,
-            Date tradeDate,
-            Time candleTime
-    ) throws Exception {
+    public void MacdCalculatorForHistogram(Connection conn,Date tradeDate, Time candleTime, String tableName) throws Exception {
 
         String ts = LocalDateTime.now()
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start MACD Calculation at " + tradeDate + " " + candleTime);
+        System.out.println("TimeStamp [:" + ts + "] ➡ Start MACD Calculation at "+ tradeDate + " " + candleTime + " | Table=" + tableName);
 
         double fastMultiplier = 2.0 / (FAST + 1.0);
         double slowMultiplier = 2.0 / (SLOW + 1.0);
         double signalMultiplier = 2.0 / (SIGNAL + 1.0);
 
         List<Long> stockIds =
-                repo.getAllStocksForSlot(tradeDate, candleTime);
+                repo.getAllStocksForSlot(tradeDate, candleTime, tableName);
 
         for (Long stockId : stockIds) {
 
             double close =
-                    repo.getClosePrice(stockId, tradeDate, candleTime);
+                    repo.getClosePrice(stockId, tradeDate, candleTime, tableName);
 
             if (close == 0)
                 continue;
 
             PreviousMacdValues prev =
-                    repo.getPreviousMacdValues(stockId, tradeDate, candleTime);
+                    repo.getPreviousMacdValues(stockId, tradeDate, candleTime, tableName);
 
             double fastEMA;
             double slowEMA;
@@ -69,7 +65,8 @@ public class Fast_MACD_HFT {
                                 stockId,
                                 tradeDate,
                                 candleTime,
-                                MIN_CANDLES
+                                MIN_CANDLES,
+                                tableName
                         );
 
                 if (closes == null || closes.size() < MIN_CANDLES)
@@ -106,16 +103,12 @@ public class Fast_MACD_HFT {
                 double prevSlow = prev.slowEMA;
                 double prevSignal = prev.signal;
 
-                fastEMA =
-                        prevFast + fastMultiplier * (close - prevFast);
-
-                slowEMA =
-                        prevSlow + slowMultiplier * (close - prevSlow);
+                fastEMA = prevFast + fastMultiplier * (close - prevFast);
+                slowEMA = prevSlow + slowMultiplier * (close - prevSlow);
 
                 macd = fastEMA - slowEMA;
 
-                signal =
-                        prevSignal + signalMultiplier * (macd - prevSignal);
+                signal = prevSignal + signalMultiplier * (macd - prevSignal);
 
                 histogram = macd - signal;
             }
@@ -129,14 +122,15 @@ public class Fast_MACD_HFT {
                     slowEMA,
                     macd,
                     signal,
-                    histogram
+                    histogram,
+                    tableName   // ✅ NEW
             );
         }
 
         ts = LocalDateTime.now()
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
 
-        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ End MACD Calculation | "
-                + tradeDate + " " + candleTime + " | ");
+        System.out.println("TimeStamp [:" + ts + "] ✅ End MACD Calculation | "
+                + tradeDate + " " + candleTime + " | Table=" + tableName);
     }
 }

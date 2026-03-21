@@ -1,5 +1,6 @@
 package qa.database;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -18,6 +19,13 @@ import static qa.database.database_fuctions.dataSource;
 
 public class MasterCandleRepository {
 
+    private String resolveTable(String tableName) {
+        return switch (tableName) {
+            case "master_candle", "master_candle_15m" -> tableName;
+            default -> throw new IllegalArgumentException("Invalid table: " + tableName);
+        };
+    }
+
     /**
      * Fetch last 50 close prices for a stock
      * IMPORTANT: Returned list is ordered OLDEST → NEWEST
@@ -30,15 +38,16 @@ public class MasterCandleRepository {
             String tableName
     ) throws Exception {
 
-        String sql = """
-            SELECT close
-            FROM """ + tableName + """
-            WHERE stock_id = ?
-              AND (trade_date < ?
-                   OR (trade_date = ? AND candle_time <= ?))
-            ORDER BY trade_date DESC, candle_time DESC
-            LIMIT ?
-        """;
+        String resolvedTable = resolveTable(tableName);
+
+        String sql =
+                "SELECT mc.close " +
+                        "FROM public." + resolvedTable + " mc " +
+                        "WHERE mc.stock_id = ? " +
+                        "AND (mc.trade_date < ? " +
+                        "     OR (mc.trade_date = ? AND mc.candle_time <= ?)) " +
+                        "ORDER BY mc.trade_date DESC, mc.candle_time DESC " +
+                        "LIMIT ?";
 
         List<Double> closes = new ArrayList<>(limit);
 
@@ -68,13 +77,14 @@ public class MasterCandleRepository {
             String tableName
     ) throws Exception {
 
-        String sql = """
-            SELECT DISTINCT stock_id
-            FROM """ + tableName + """
-            WHERE trade_date = ?
-              AND candle_time = ?
-            ORDER BY stock_id
-        """;
+        String resolvedTable = resolveTable(tableName);
+
+        String sql =
+                "SELECT DISTINCT mc.stock_id " +
+                        "FROM public." + resolvedTable + " mc " +
+                        "WHERE mc.trade_date = ? " +
+                        "AND mc.candle_time = ? " +
+                        "ORDER BY mc.stock_id";
 
         List<Long> stockIds = new ArrayList<>();
 
@@ -83,6 +93,7 @@ public class MasterCandleRepository {
 
             ps.setDate(1, tradeDate);
             ps.setTime(2, candleTime);
+
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -101,13 +112,14 @@ public class MasterCandleRepository {
             String tableName
     ) throws Exception {
 
-        String sql = """
-            SELECT close
-            FROM """ + tableName + """
-            WHERE stock_id = ?
-              AND trade_date = ?
-              AND candle_time = ?
-        """;
+        String resolvedTable = resolveTable(tableName);
+
+        String sql =
+                "SELECT mc.close " +
+                        "FROM public." + resolvedTable + " mc " +
+                        "WHERE mc.stock_id = ? " +
+                        "AND mc.trade_date = ? " +
+                        "AND mc.candle_time = ?";
 
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -125,6 +137,37 @@ public class MasterCandleRepository {
 
         return 0;
     }
+//    public double getClosePrice(
+//            long stockId,
+//            Date tradeDate,
+//            Time candleTime,
+//            String tableName
+//    ) throws Exception {
+//
+//        String sql = """
+//            SELECT close
+//            FROM """ + tableName + """
+//            WHERE stock_id = ?
+//              AND trade_date = ?
+//              AND candle_time = ?
+//        """;
+//
+//        try (Connection conn = dataSource.getConnection();
+//             PreparedStatement ps = conn.prepareStatement(sql)) {
+//
+//            ps.setLong(1, stockId);
+//            ps.setDate(2, tradeDate);
+//            ps.setTime(3, candleTime);
+//
+//            try (ResultSet rs = ps.executeQuery()) {
+//                if (rs.next()) {
+//                    return rs.getDouble("close");
+//                }
+//            }
+//        }
+//
+//        return 0;
+//    }
 
     public PreviousMacdValues getPreviousMacdValues(
             long stockId,
@@ -133,14 +176,15 @@ public class MasterCandleRepository {
             String tableName
     ) throws Exception {
 
-        String sql = """
-            SELECT fast_ema, slow_ema, signal
-            FROM """ + tableName + """
-            WHERE stock_id = ?
-              AND (trade_date, candle_time) < (?, ?)
-            ORDER BY trade_date DESC, candle_time DESC
-            LIMIT 1
-        """;
+        String resolvedTable = resolveTable(tableName);
+
+        String sql =
+                "SELECT mc.fast_ema, mc.slow_ema, mc.signal " +
+                        "FROM public." + resolvedTable + " mc " +
+                        "WHERE mc.stock_id = ? " +
+                        "AND (mc.trade_date, mc.candle_time) < (?, ?) " +
+                        "ORDER BY mc.trade_date DESC, mc.candle_time DESC " +
+                        "LIMIT 1";
 
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -176,18 +220,18 @@ public class MasterCandleRepository {
             double histogram,
             String tableName
     ) throws Exception {
+        String resolvedTable = resolveTable(tableName);
 
-        String sql = """
-            UPDATE """ + tableName + """
-            SET fast_ema = ?,
-                slow_ema = ?,
-                macd = ?,
-                signal = ?,
-                histogram = ?
-            WHERE stock_id = ?
-              AND trade_date = ?
-              AND candle_time = ?
-        """;
+        String sql =
+                "UPDATE public." + resolvedTable + " mc " +
+                        "SET fast_ema = ?, " +
+                        "    slow_ema = ?, " +
+                        "    macd = ?, " +
+                        "    signal = ?, " +
+                        "    histogram = ? " +
+                        "WHERE mc.stock_id = ? " +
+                        "AND mc.trade_date = ? " +
+                        "AND mc.candle_time = ?";
 
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
 

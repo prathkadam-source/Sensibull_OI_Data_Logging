@@ -3,7 +3,7 @@ package qa.testCases;
 import qa.base.BaseTest;
 import qa.commonfuctions.Constants;
 import qa.database.*;
-import qa.technicalIndicators.Ta4j_Lib_Inbuild_Tech_Indicator;
+//import qa.technicalIndicators.Ta4j_Lib_Inbuild_Tech_Indicator;
 import qa.utils.ReportUtil;
 import qa.websocket.CandleWebSocketClient;
 import javax.sql.DataSource;

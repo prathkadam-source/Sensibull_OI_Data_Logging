@@ -306,8 +306,171 @@ public class StrategyStoredProcedureCaller {
         System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_sp_insert_15m_candle_from_5m | "
                 + tradeDate + " " + candleTime + " | ");
     }
+    public void sp_15m_execute_all_FVGs_stored_procedure(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_15m_execute_all_FVGs_stored_procedure at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_15m_execute_all_FVGs_stored_procedure(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_15m_execute_all_FVGs_stored_procedure | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+    public void sp_15m_update_sma_12_for_slot(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_15m_update_sma_12_for_slot at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_15m_update_sma_12_for_slot(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_15m_update_sma_12_for_slot | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+    public void sp_15m_update_supertrend_hybrid_safe(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_15m_update_supertrend_hybrid_safe at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_15m_update_supertrend_hybrid_safe(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_15m_update_supertrend_hybrid_safe | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+    public void sp_15m_update_histogram_candle_color_and_crossover_slot(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_15m_update_histogram_candle_color_and_crossover_slot at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_15m_update_histogram_candle_color_and_crossover_slot(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_15m_update_histogram_candle_color_and_crossover_slot | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+    public void sp_15m_update_sma_12_of_histogram_for_slot(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_15m_update_sma_12_of_histogram_for_slot at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_15m_update_sma_12_of_histogram_for_slot(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_15m_update_sma_12_of_histogram_for_slot | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+    public void sp_15m_update_histogram_red_green_combo_lowest_value(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_15m_update_histogram_red_green_combo_lowest_value at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_15m_update_histogram_red_green_combo_lowest_value(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_15m_update_histogram_red_green_combo_lowest_value | "
+                + tradeDate + " " + candleTime + " | ");
+    }
+    public void sp_15m_update_histogram_green_red_combo_highest_value(Connection conn, Date tradeDate, Time candleTime) throws SQLException{
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡  sp_wrapper_15m_update_histogram_green_red_combo_highest_value at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_15m_update_histogram_green_red_combo_highest_value(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_15m_update_histogram_green_red_combo_highest_value | "
+                + tradeDate + " " + candleTime + " | ");
+    }
 
     // </editor-fold>
+
+    // <editor-fold desc="Old sps ">
     public void ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
 
         ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
@@ -1106,7 +1269,9 @@ public class StrategyStoredProcedureCaller {
                 + tradeDate + " " + candleTime + " | ");
 
     }
+    // </editor-fold>
 
+    // <editor-fold desc="Latest Live SPs in framework ">
     //ST_3_A
     public void sp_ST_7_A_Sell_Cndt_1_Find_Lowest_Low(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
 
@@ -1358,12 +1523,40 @@ public class StrategyStoredProcedureCaller {
 
     }
 
+    public void sp_ST_7_A_Sell_Cndt_6_15_Min_MACD_Histo_Rollover(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
 
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_7_A_Sell_Cndt_6_15_Min_MACD_Histo_Rollover at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_ST_7_A_Sell_Cndt_6_15_Min_MACD_Histo_Rollover(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_7_A_Sell_Cndt_6_15_Min_MACD_Histo_Rollover | "
+                + tradeDate + " " + candleTime + " | ");
+
+    }
+
+    // </editor-fold>
 
     public void callAllStoredProcedure(Date tradeDate, Time candleTime) {
 
 //        Date tradeDate  = Date.valueOf(currentCandleSlot.toLocalDate());
 //        Time candleTime  = Time.valueOf(currentCandleSlot.toLocalTime());
+        long startTime = System.currentTimeMillis();   // ⏱️ START
+        System.out.println("\n🚀 SLOT START → " + tradeDate + " " + candleTime);
+
         try (Connection conn = dataSource.getConnection()) {
 
             conn.setAutoCommit(false);  // SPs manage transactions internally
@@ -1377,7 +1570,7 @@ public class StrategyStoredProcedureCaller {
 
                 update_supertrnd_values_of_master_candle_table(conn, tradeDate, candleTime);
 
-                macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime, MASTER_CANDLE_5M);
+                macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime, CandleTableConstants.CandleTable.M5.getTable());
                 update_sma_12_of_histogram_for_slot(conn, tradeDate, candleTime);
 
                 update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candleTime);
@@ -1396,7 +1589,8 @@ public class StrategyStoredProcedureCaller {
                 sp_ST_7_A_Sell_Cndt_3_Higher_High_Formed(conn, tradeDate, candleTime);
                 sp_ST_7_A_Sell_Cndt_4_Price_Closed_Below_LL(conn, tradeDate, candleTime);
                 sp_ST_7_A_Sell_Cndt_5_Get_Retested_FVG_After_Setup_Breakout(conn, tradeDate, candleTime);
-                sp_ST_7_A_Sell_Cndt_6_MACD_Histo_Rollover(conn, tradeDate, candleTime);
+                 sp_ST_7_A_Sell_Cndt_6_15_Min_MACD_Histo_Rollover(conn, tradeDate, candleTime);  // new for 15 min time frame
+                sp_ST_7_A_Sell_Cndt_6_MACD_Histo_Rollover(conn, tradeDate, candleTime);  // it is decommissioned ,
                 sp_ST_7_A_Sell_Cndt_6_B_Rank_The_Retested_FVG(conn, tradeDate, candleTime);
 
                 // </editor-fold>
@@ -1412,6 +1606,16 @@ public class StrategyStoredProcedureCaller {
                     // <editor-fold desc="15 min common sps">
                         // ONLY trigger 15-min SP here
                         sp_insert_15m_candle_from_5m(conn, tradeDate, candleTime);
+                        sp_15m_update_sma_12_for_slot(conn, tradeDate, candleTime);
+                        sp_15m_update_supertrend_hybrid_safe(conn, tradeDate, candleTime);
+                        sp_15m_execute_all_FVGs_stored_procedure(conn, tradeDate, candleTime);
+
+                        macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime, CandleTableConstants.CandleTable.M15.getTable());
+
+                        sp_15m_update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candleTime);
+                        sp_15m_update_sma_12_of_histogram_for_slot(conn, tradeDate, candleTime);
+                        sp_15m_update_histogram_red_green_combo_lowest_value(conn, tradeDate, candleTime);
+                        sp_15m_update_histogram_green_red_combo_highest_value(conn, tradeDate, candleTime);
                     // </editor-fold>
 
                     // <editor-fold desc="15 min strategies sps">
@@ -1421,8 +1625,21 @@ public class StrategyStoredProcedureCaller {
 
             // </editor-fold>
 
+            long endTime = System.currentTimeMillis();   // ⏱️ END
 
+            long diff = endTime - startTime;
 
+            double seconds = diff / 1000.0;
+            double minutes = seconds / 60.0;
+
+            System.out.println("🚀  SLOT END → " + tradeDate + " " + candleTime +
+                    " | Total Time = " + diff + " ms (" +
+                    seconds + " sec, " +
+                    minutes + " min)");
+
+            conn.commit();               // ✅ commit once
+
+            // <editor-fold desc="old sps">
             //-----------------------------
             //step 1:
 //            sp_ST_2_A_Sell_Common_Failed_Of_Higher_High(conn, tradeDate, candleTime,"condition_1,condition_2");
@@ -1472,9 +1689,9 @@ public class StrategyStoredProcedureCaller {
 //            ST_1_Sell_Trade_Condition_3_Price_Closing_Below_SMA(conn, tradeDate, candleTime);
 //            ST_1_Sell_Trade_Condition_2_iFVG_Formation(conn, tradeDate, candleTime);
 //            ST_1_Sell_Trade_Condition_1_Filter_Buy_FVG(conn, tradeDate, candleTime);
+            // </editor-fold>
 
-            conn.commit();               // ✅ commit once
-//
+
         } catch (Exception e) {
             e.printStackTrace();
         }

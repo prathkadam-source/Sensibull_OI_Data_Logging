@@ -26,12 +26,13 @@ public class MasterCandleRepository {
             Long stockId,
             Date tradeDate,
             Time candleTime,
-            int limit
+            int limit,
+            String tableName
     ) throws Exception {
 
         String sql = """
             SELECT close
-            FROM master_candle
+            FROM """ + tableName + """
             WHERE stock_id = ?
               AND (trade_date < ?
                    OR (trade_date = ? AND candle_time <= ?))
@@ -57,54 +58,23 @@ public class MasterCandleRepository {
             }
         }
 
-        // 🔴 DB gives newest → oldest, ta4j needs oldest → newest
         Collections.reverse(closes);
-
         return closes;
-    }
-
-    /**
-     * Update MACD histogram for a single candle
-     */
-    public void updateMacdHistogram(
-            Connection conn,
-            Long stockId,
-            Date tradeDate,
-            Time candleTime,
-            Double histogram
-    ) throws Exception {
-
-        String sql = """
-            UPDATE master_candle
-            SET histogram = ?
-            WHERE stock_id = ?
-              AND trade_date = ?
-              AND candle_time = ?
-        """;
-
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setDouble(1, histogram);
-            ps.setLong(2, stockId);
-            ps.setDate(3, tradeDate);
-            ps.setTime(4, candleTime);
-
-            ps.executeUpdate();
-        }
     }
 
     public List<Long> getAllStocksForSlot(
             Date tradeDate,
-            Time candleTime
+            Time candleTime,
+            String tableName
     ) throws Exception {
 
         String sql = """
-        SELECT DISTINCT stock_id
-        FROM master_candle
-        WHERE trade_date = ?
-          AND candle_time = ?
-        ORDER BY stock_id
-    """;
+            SELECT DISTINCT stock_id
+            FROM """ + tableName + """
+            WHERE trade_date = ?
+              AND candle_time = ?
+            ORDER BY stock_id
+        """;
 
         List<Long> stockIds = new ArrayList<>();
 
@@ -127,16 +97,17 @@ public class MasterCandleRepository {
     public double getClosePrice(
             long stockId,
             Date tradeDate,
-            Time candleTime
+            Time candleTime,
+            String tableName
     ) throws Exception {
 
         String sql = """
-        SELECT close
-        FROM master_candle
-        WHERE stock_id = ?
-          AND trade_date = ?
-          AND candle_time = ?
-    """;
+            SELECT close
+            FROM """ + tableName + """
+            WHERE stock_id = ?
+              AND trade_date = ?
+              AND candle_time = ?
+        """;
 
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -158,17 +129,18 @@ public class MasterCandleRepository {
     public PreviousMacdValues getPreviousMacdValues(
             long stockId,
             Date tradeDate,
-            Time candleTime
+            Time candleTime,
+            String tableName
     ) throws Exception {
 
         String sql = """
-        SELECT fast_ema, slow_ema, signal
-        FROM master_candle
-        WHERE stock_id = ?
-          AND (trade_date, candle_time) < (?, ?)
-        ORDER BY trade_date DESC, candle_time DESC
-        LIMIT 1
-    """;
+            SELECT fast_ema, slow_ema, signal
+            FROM """ + tableName + """
+            WHERE stock_id = ?
+              AND (trade_date, candle_time) < (?, ?)
+            ORDER BY trade_date DESC, candle_time DESC
+            LIMIT 1
+        """;
 
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -180,13 +152,10 @@ public class MasterCandleRepository {
             try (ResultSet rs = ps.executeQuery()) {
 
                 if (rs.next()) {
-
                     PreviousMacdValues prev = new PreviousMacdValues();
-
                     prev.fastEMA = rs.getDouble("fast_ema");
                     prev.slowEMA = rs.getDouble("slow_ema");
                     prev.signal = rs.getDouble("signal");
-
                     return prev;
                 }
             }
@@ -204,20 +173,21 @@ public class MasterCandleRepository {
             double slowEMA,
             double macd,
             double signal,
-            double histogram
+            double histogram,
+            String tableName
     ) throws Exception {
 
         String sql = """
-        UPDATE master_candle
-        SET fast_ema = ?,
-            slow_ema = ?,
-            macd = ?,
-            signal = ?,
-            histogram = ?
-        WHERE stock_id = ?
-          AND trade_date = ?
-          AND candle_time = ?
-    """;
+            UPDATE """ + tableName + """
+            SET fast_ema = ?,
+                slow_ema = ?,
+                macd = ?,
+                signal = ?,
+                histogram = ?
+            WHERE stock_id = ?
+              AND trade_date = ?
+              AND candle_time = ?
+        """;
 
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
 

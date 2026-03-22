@@ -1652,7 +1652,7 @@ public class StrategyStoredProcedureCaller {
 
                         // ✅ commit before MACD
                         conn.commit();
-//                        // Note : for 15 min MACH histo calculation keep candletime = executiontime
+//
                         macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candle15mTime, CandleTableConstants.CandleTable.M15.getTable());
 
                         sp_15m_update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candle15mTime);

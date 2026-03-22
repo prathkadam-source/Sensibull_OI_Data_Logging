@@ -36,8 +36,8 @@ public class StrategyStoredProcedureCaller {
 
     // 15 min restriction
     private boolean is15MinExecutionTime(Time candleTime) {
-        LocalTime localTime = candleTime.toLocalTime();
-        return localTime.getMinute() % 15 == 0;
+        int minute = candleTime.toLocalTime().getMinute();
+        return minute == 20 || minute == 35 || minute == 50 || minute == 5;
     }
 
     // <editor-fold desc="master_candle 5 Min candle">
@@ -1590,7 +1590,7 @@ public class StrategyStoredProcedureCaller {
                 sp_ST_7_A_Sell_Cndt_4_Price_Closed_Below_LL(conn, tradeDate, candleTime);
                 sp_ST_7_A_Sell_Cndt_5_Get_Retested_FVG_After_Setup_Breakout(conn, tradeDate, candleTime);
                  sp_ST_7_A_Sell_Cndt_6_15_Min_MACD_Histo_Rollover(conn, tradeDate, candleTime);  // new for 15 min time frame
-                sp_ST_7_A_Sell_Cndt_6_MACD_Histo_Rollover(conn, tradeDate, candleTime);  // it is decommissioned ,
+
                 sp_ST_7_A_Sell_Cndt_6_B_Rank_The_Retested_FVG(conn, tradeDate, candleTime);
 
                 // </editor-fold>
@@ -1605,13 +1605,13 @@ public class StrategyStoredProcedureCaller {
 
                     // <editor-fold desc="15 min common sps">
                         // ONLY trigger 15-min SP here
-                        sp_insert_15m_candle_from_5m(conn, tradeDate, candleTime);
+//                        sp_insert_15m_candle_from_5m(conn, tradeDate, candleTime);
                         sp_15m_update_sma_12_for_slot(conn, tradeDate, candleTime);
                         sp_15m_update_supertrend_hybrid_safe(conn, tradeDate, candleTime);
                         sp_15m_execute_all_FVGs_stored_procedure(conn, tradeDate, candleTime);
-
+//
                         macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime, CandleTableConstants.CandleTable.M15.getTable());
-
+////
                         sp_15m_update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candleTime);
                         sp_15m_update_sma_12_of_histogram_for_slot(conn, tradeDate, candleTime);
                         sp_15m_update_histogram_red_green_combo_lowest_value(conn, tradeDate, candleTime);

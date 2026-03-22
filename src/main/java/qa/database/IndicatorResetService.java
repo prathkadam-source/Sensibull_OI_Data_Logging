@@ -35,6 +35,7 @@ public class IndicatorResetService {
 
                         "histogram_candle_color = NULL, " +
                         "sma_12_of_histogram = NULL, " +
+                        "prev_sma_12_of_histogram = NULL, " +
                         "is_histogram_candle_crossed_below_0 = NULL, " +
                         "is_histogram_candle_crossed_above_0 = NULL, " +
 

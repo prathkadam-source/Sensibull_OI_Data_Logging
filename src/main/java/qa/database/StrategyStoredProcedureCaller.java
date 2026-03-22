@@ -36,8 +36,33 @@ public class StrategyStoredProcedureCaller {
 
     // 15 min restriction
     private boolean is15MinExecutionTime(Time candleTime) {
-        int minute = candleTime.toLocalTime().getMinute();
-        return minute == 20 || minute == 35 || minute == 50 || minute == 5;
+        LocalTime t = candleTime.toLocalTime();
+
+        return t.equals(LocalTime.of(9, 30))  ||
+                t.equals(LocalTime.of(9, 45))  ||
+                t.equals(LocalTime.of(10, 0))  ||
+                t.equals(LocalTime.of(10, 15)) ||
+                t.equals(LocalTime.of(10, 30)) ||
+                t.equals(LocalTime.of(10, 45)) ||
+                t.equals(LocalTime.of(11, 0))  ||
+                t.equals(LocalTime.of(11, 15)) ||
+                t.equals(LocalTime.of(11, 30)) ||
+                t.equals(LocalTime.of(11, 45)) ||
+                t.equals(LocalTime.of(12, 0))  ||
+                t.equals(LocalTime.of(12, 15)) ||
+                t.equals(LocalTime.of(12, 30)) ||
+                t.equals(LocalTime.of(12, 45)) ||
+                t.equals(LocalTime.of(13, 0))  ||
+                t.equals(LocalTime.of(13, 15)) ||
+                t.equals(LocalTime.of(13, 30)) ||
+                t.equals(LocalTime.of(13, 45)) ||
+                t.equals(LocalTime.of(14, 0))  ||
+                t.equals(LocalTime.of(14, 15)) ||
+                t.equals(LocalTime.of(14, 30)) ||
+                t.equals(LocalTime.of(14, 45)) ||
+                t.equals(LocalTime.of(15, 0))  ||
+                t.equals(LocalTime.of(15, 15))||
+                t.equals(LocalTime.of(15, 30));
     }
 
     // <editor-fold desc="master_candle 5 Min candle">
@@ -1576,10 +1601,10 @@ public class StrategyStoredProcedureCaller {
                 update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candleTime);
                 update_histogram_red_green_combo_lowest_value(conn, tradeDate, candleTime);
                 update_histogram_green_red_combo_highest_value(conn, tradeDate, candleTime);
-                // </editor-fold>
-
-                // <editor-fold desc="5 min strategies sps">
-                //Note : Keep 'condition_1' only DO NOT ADD 'condition_2' , otherwise code won't work
+//                // </editor-fold>
+//
+//                // <editor-fold desc="5 min strategies sps">
+//                //Note : Keep 'condition_1' only DO NOT ADD 'condition_2' , otherwise code won't work
                 sp_ST_7_A_Sell_Cndt_1A_2A_Failing_Of_LL_Structure(conn, tradeDate, candleTime,"condition_1");
                 sp_ST_7_A_Sell_Cndt_3A_4A_Failing_Of_HH_Structure(conn, tradeDate, candleTime,"condition_3,condition_4");
                 sp_ST_7_A_Sell_Cndt_5A_6A_Failing_Of_Retested_FVG(conn, tradeDate, candleTime,"condition_5,condition_6");
@@ -1601,21 +1626,39 @@ public class StrategyStoredProcedureCaller {
                 // 15 min candle calculation
                 if (is15MinExecutionTime(candleTime)) {
 
-                    System.out.println("⏱️ 15-min execution time → " + candleTime);
+                    Time executionTime = candleTime;
+
+                    Time candle15mTime = Time.valueOf(candleTime.toLocalTime().minusMinutes(15));
+
+                    System.out.println("⏱️ 15-min execution time → " + candleTime +
+                            " Updating 15-Min candle of time slot : " + candleTime.toLocalTime().minusMinutes(15));
+
+//                    if (candleTime.toLocalTime().equals(LocalTime.of(15, 30))) {
+//                        System.out.println("⏱️ Special handling for 15:30 candle");
+//                    }
 
                     // <editor-fold desc="15 min common sps">
                         // ONLY trigger 15-min SP here
-//                        sp_insert_15m_candle_from_5m(conn, tradeDate, candleTime);
-                        sp_15m_update_sma_12_for_slot(conn, tradeDate, candleTime);
-                        sp_15m_update_supertrend_hybrid_safe(conn, tradeDate, candleTime);
-                        sp_15m_execute_all_FVGs_stored_procedure(conn, tradeDate, candleTime);
-//
-                        macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candleTime, CandleTableConstants.CandleTable.M15.getTable());
-////
-                        sp_15m_update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candleTime);
-                        sp_15m_update_sma_12_of_histogram_for_slot(conn, tradeDate, candleTime);
-                        sp_15m_update_histogram_red_green_combo_lowest_value(conn, tradeDate, candleTime);
-                        sp_15m_update_histogram_green_red_combo_highest_value(conn, tradeDate, candleTime);
+                        // Note : If candleTime is 9:30 then we have to build 9:15 15min candle data from
+                                //(09:15, 09:20, 09:25) 5 mins candle , hence keeping the time as same
+                        // Build 15m candle
+                        sp_insert_15m_candle_from_5m(conn, tradeDate, executionTime);
+
+                        // Note : If candleTime is 9:30 then we have to operate on 9:15 15min candle data
+                        // Run all logic on actual 15m candle
+                        sp_15m_update_sma_12_for_slot(conn, tradeDate, candle15mTime);
+                        sp_15m_update_supertrend_hybrid_safe(conn, tradeDate, candle15mTime);
+                        sp_15m_execute_all_FVGs_stored_procedure(conn, tradeDate, candle15mTime);
+
+                        // ✅ commit before MACD
+                        conn.commit();
+//                        // Note : for 15 min MACH histo calculation keep candletime = executiontime
+                        macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candle15mTime, CandleTableConstants.CandleTable.M15.getTable());
+
+                        sp_15m_update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candle15mTime);
+                        sp_15m_update_sma_12_of_histogram_for_slot(conn, tradeDate, candle15mTime);
+                        sp_15m_update_histogram_red_green_combo_lowest_value(conn, tradeDate, candle15mTime);
+                        sp_15m_update_histogram_green_red_combo_highest_value(conn, tradeDate, candle15mTime);
                     // </editor-fold>
 
                     // <editor-fold desc="15 min strategies sps">

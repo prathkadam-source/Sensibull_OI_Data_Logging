@@ -123,10 +123,10 @@ public class DB_Test_Case extends BaseTest {
 
 
             // Update data for back dates
-//            LocalDate endDate   = LocalDate.now();
-////            LocalDate startDate = endDate.minusMonths(3);
-            LocalDate startDate = LocalDate.of(2026, 3, 19);
+            LocalDate startDate = LocalDate.of(2026, 3, 18);
             LocalDate endDate   = LocalDate.of(2026, 3, 20);
+//            LocalDate startDate = LocalDate.of(2025, 12, 1);
+//            LocalDate endDate   = LocalDate.of(2025, 12, 31);
             // Step 1: Fix previous trade date mapping
             PreviousTradeDateInitializer.verifyAndFixRange(dataSource, startDate, endDate);
 

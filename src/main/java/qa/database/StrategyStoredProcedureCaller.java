@@ -1601,10 +1601,10 @@ public class StrategyStoredProcedureCaller {
                 update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candleTime);
                 update_histogram_red_green_combo_lowest_value(conn, tradeDate, candleTime);
                 update_histogram_green_red_combo_highest_value(conn, tradeDate, candleTime);
-//                // </editor-fold>
-//
-//                // <editor-fold desc="5 min strategies sps">
-//                //Note : Keep 'condition_1' only DO NOT ADD 'condition_2' , otherwise code won't work
+                // </editor-fold>
+
+                // <editor-fold desc="5 min strategies sps">
+                //Note : Keep 'condition_1' only DO NOT ADD 'condition_2' , otherwise code won't work
                 sp_ST_7_A_Sell_Cndt_1A_2A_Failing_Of_LL_Structure(conn, tradeDate, candleTime,"condition_1");
                 sp_ST_7_A_Sell_Cndt_3A_4A_Failing_Of_HH_Structure(conn, tradeDate, candleTime,"condition_3,condition_4");
                 sp_ST_7_A_Sell_Cndt_5A_6A_Failing_Of_Retested_FVG(conn, tradeDate, candleTime,"condition_5,condition_6");
@@ -1614,7 +1614,6 @@ public class StrategyStoredProcedureCaller {
                 sp_ST_7_A_Sell_Cndt_3_Higher_High_Formed(conn, tradeDate, candleTime);
                 sp_ST_7_A_Sell_Cndt_4_Price_Closed_Below_LL(conn, tradeDate, candleTime);
                 sp_ST_7_A_Sell_Cndt_5_Get_Retested_FVG_After_Setup_Breakout(conn, tradeDate, candleTime);
-                 sp_ST_7_A_Sell_Cndt_6_15_Min_MACD_Histo_Rollover(conn, tradeDate, candleTime);  // new for 15 min time frame
 
                 sp_ST_7_A_Sell_Cndt_6_B_Rank_The_Retested_FVG(conn, tradeDate, candleTime);
 
@@ -1642,10 +1641,10 @@ public class StrategyStoredProcedureCaller {
                         // Note : If candleTime is 9:30 then we have to build 9:15 15min candle data from
                                 //(09:15, 09:20, 09:25) 5 mins candle , hence keeping the time as same
                         // Build 15m candle
-                        sp_insert_15m_candle_from_5m(conn, tradeDate, executionTime);
-
-                        // Note : If candleTime is 9:30 then we have to operate on 9:15 15min candle data
-                        // Run all logic on actual 15m candle
+//                        sp_insert_15m_candle_from_5m(conn, tradeDate, executionTime);
+//
+//                        // Note : If candleTime is 9:30 then we have to operate on 9:15 15min candle data
+//                        // Run all logic on actual 15m candle
                         sp_15m_update_sma_12_for_slot(conn, tradeDate, candle15mTime);
                         sp_15m_update_supertrend_hybrid_safe(conn, tradeDate, candle15mTime);
                         sp_15m_execute_all_FVGs_stored_procedure(conn, tradeDate, candle15mTime);
@@ -1659,12 +1658,20 @@ public class StrategyStoredProcedureCaller {
                         sp_15m_update_sma_12_of_histogram_for_slot(conn, tradeDate, candle15mTime);
                         sp_15m_update_histogram_red_green_combo_lowest_value(conn, tradeDate, candle15mTime);
                         sp_15m_update_histogram_green_red_combo_highest_value(conn, tradeDate, candle15mTime);
+
+                        conn.commit();
                     // </editor-fold>
 
                     // <editor-fold desc="15 min strategies sps">
+
                     // </editor-fold>
 
                 }
+
+                if (candleTime.toLocalTime().equals(LocalTime.of(11, 45))) {
+                        System.out.println("⏱️ Special handling for 11:45 candle");
+                }
+                sp_ST_7_A_Sell_Cndt_6_15_Min_MACD_Histo_Rollover(conn, tradeDate, candleTime);  // new for 15 min time frame
 
             // </editor-fold>
 

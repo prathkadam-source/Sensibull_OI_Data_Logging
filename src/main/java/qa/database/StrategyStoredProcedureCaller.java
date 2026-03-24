@@ -1420,6 +1420,30 @@ public class StrategyStoredProcedureCaller {
                 + tradeDate + " " + candleTime + " | ");
 
     }
+    public void sp_ST_7_A_Sell_Cndt_5B_Calculate_15_Min_low_Zone_details(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_7_A_Sell_Cndt_5B_Calculate_15Min_low_Zone_details at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_ST_7_A_Sell_Cndt_5B_Calculate_15Min_low_Zone_details(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_7_A_Sell_Cndt_5B_Calculate_15Min_low_Zone_details | "
+                + tradeDate + " " + candleTime + " | ");
+
+    }
     public void sp_ST_7_A_Sell_Cndt_6_MACD_Histo_Rollover(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
 
         ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
@@ -1615,7 +1639,7 @@ public class StrategyStoredProcedureCaller {
                 sp_ST_7_A_Sell_Cndt_4_Price_Closed_Below_LL(conn, tradeDate, candleTime);
                 sp_ST_7_A_Sell_Cndt_5_Get_Retested_FVG_After_Setup_Breakout(conn, tradeDate, candleTime);
 
-                sp_ST_7_A_Sell_Cndt_6_B_Rank_The_Retested_FVG(conn, tradeDate, candleTime);
+//                sp_ST_7_A_Sell_Cndt_6_B_Rank_The_Retested_FVG(conn, tradeDate, candleTime);
 
                 // </editor-fold>
 
@@ -1641,7 +1665,7 @@ public class StrategyStoredProcedureCaller {
                         // Note : If candleTime is 9:30 then we have to build 9:15 15min candle data from
                                 //(09:15, 09:20, 09:25) 5 mins candle , hence keeping the time as same
                         // Build 15m candle
-//                        sp_insert_15m_candle_from_5m(conn, tradeDate, executionTime);
+                        sp_insert_15m_candle_from_5m(conn, tradeDate, executionTime);
 //
 //                        // Note : If candleTime is 9:30 then we have to operate on 9:15 15min candle data
 //                        // Run all logic on actual 15m candle
@@ -1668,9 +1692,7 @@ public class StrategyStoredProcedureCaller {
 
                 }
 
-                if (candleTime.toLocalTime().equals(LocalTime.of(11, 45))) {
-                        System.out.println("⏱️ Special handling for 11:45 candle");
-                }
+                sp_ST_7_A_Sell_Cndt_5B_Calculate_15_Min_low_Zone_details(conn, tradeDate, candleTime);
                 sp_ST_7_A_Sell_Cndt_6_15_Min_MACD_Histo_Rollover(conn, tradeDate, candleTime);  // new for 15 min time frame
 
             // </editor-fold>

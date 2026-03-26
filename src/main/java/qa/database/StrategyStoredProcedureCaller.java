@@ -1596,6 +1596,30 @@ public class StrategyStoredProcedureCaller {
                 + tradeDate + " " + candleTime + " | ");
 
     }
+    public void sp_ST_7_A_Sell_Cndt_7_Confirm_5_Min_Histogram_is_RED_For_Entry(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_7_A_Sell_Cndt_7_Check_5Min_Histo_is_RED_For_Entry at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_ST_7_A_Sell_Cndt_7_Check_5Min_Histo_is_RED_For_Entry(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_7_A_Sell_Cndt_7_Check_5Min_Histo_is_RED_For_Entry | "
+                + tradeDate + " " + candleTime + " | ");
+
+    }
 
     // </editor-fold>
 
@@ -1631,7 +1655,7 @@ public class StrategyStoredProcedureCaller {
                 //Note : Keep 'condition_1' only DO NOT ADD 'condition_2' , otherwise code won't work
                 sp_ST_7_A_Sell_Cndt_1A_2A_Failing_Of_LL_Structure(conn, tradeDate, candleTime,"condition_1");
                 sp_ST_7_A_Sell_Cndt_3A_4A_Failing_Of_HH_Structure(conn, tradeDate, candleTime,"condition_3,condition_4");
-                sp_ST_7_A_Sell_Cndt_5A_6A_Failing_Of_Retested_FVG(conn, tradeDate, candleTime,"condition_5,condition_6");
+                sp_ST_7_A_Sell_Cndt_5A_6A_Failing_Of_Retested_FVG(conn, tradeDate, candleTime,"condition_5,condition_6,condition_7");
 
                 sp_ST_7_A_Sell_Cndt_1_Find_Lowest_Low(conn, tradeDate, candleTime);
                 sp_ST_7_A_Sell_Cndt_2_Price_Closed_Above_LH(conn, tradeDate, candleTime);
@@ -1694,6 +1718,7 @@ public class StrategyStoredProcedureCaller {
 
                 sp_ST_7_A_Sell_Cndt_5B_Calculate_15_Min_low_Zone_details(conn, tradeDate, candleTime);
                 sp_ST_7_A_Sell_Cndt_6_15_Min_MACD_Histo_Rollover(conn, tradeDate, candleTime);  // new for 15 min time frame
+                sp_ST_7_A_Sell_Cndt_7_Confirm_5_Min_Histogram_is_RED_For_Entry(conn, tradeDate, candleTime);
 
             // </editor-fold>
 

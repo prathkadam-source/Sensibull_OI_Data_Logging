@@ -123,8 +123,8 @@ public class DB_Test_Case extends BaseTest {
 
 
             // Update data for back dates
-            LocalDate startDate = LocalDate.of(2026, 2, 27);
-            LocalDate endDate   = LocalDate.of(2026, 3, 17);
+            LocalDate startDate = LocalDate.of(2026, 2, 16);
+            LocalDate endDate   = LocalDate.of(2026, 2, 26);
 //            LocalDate startDate = LocalDate.of(2025, 12, 1);
 //            LocalDate endDate   = LocalDate.of(2025, 12, 31);
             // Step 1: Fix previous trade date mapping
@@ -132,7 +132,7 @@ public class DB_Test_Case extends BaseTest {
 
             // Step 2: RESET INDICATORS (🔥 IMPORTANT)
             // 5 MIN TABLE, 15 MIN TABLE
-            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M5.getTable());
+//            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M5.getTable());
             IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M15.getTable());
 
             // Step 3: BACKFILL

@@ -97,6 +97,14 @@ public class DailyPartitionInitializer {
                 date,
                 nextDay
         );
+
+        createPartitionIfNotExists(
+                dataSource,
+                "st_7_b_sell_15min_ll_to_lh_breakout",
+                "st_7_b_sell_15min_ll_to_lh_breakout_" + suffix,
+                date,
+                nextDay
+        );
     }
 
     // =========================================================

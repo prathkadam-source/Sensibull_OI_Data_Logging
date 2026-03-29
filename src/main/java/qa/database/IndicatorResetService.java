@@ -36,6 +36,7 @@ public class IndicatorResetService {
                         "histogram_candle_color = NULL, " +
                         "sma_12_of_histogram = NULL, " +
                         "prev_sma_12_of_histogram = NULL, " +
+                        "second_prev_sma_12_of_histogram = NULL, " +
                         "is_histogram_candle_crossed_below_0 = NULL, " +
                         "is_histogram_candle_crossed_above_0 = NULL, " +
 
@@ -108,7 +109,10 @@ public class IndicatorResetService {
 
                         "is_sell_ifvg_failed = NULL, " +
                         "sell_ifvg_failed_time_slot = NULL, " +
-                        "sell_ifvg_failed_date = NULL " +
+                        "sell_ifvg_failed_date = NULL, " +
+
+                        "prev_high = NULL, " +
+                        "second_prev_high = NULL " +
 
                         "WHERE mc.trade_date >= ? " +
                         "AND mc.trade_date <= ?";

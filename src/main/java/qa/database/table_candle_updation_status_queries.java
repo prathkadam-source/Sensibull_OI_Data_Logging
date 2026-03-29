@@ -407,6 +407,7 @@ public class table_candle_updation_status_queries {
             String startTime = buildDateTimeString(tradeDate,"09:15:00");
             String endTime   = buildDateTimeString(tradeDate,"15:30:00");
 
+//            // Download file
 //            System.out.println("⬇ Downloading data from TrueData");
 //            downloadAndUploadBlocking(tradeDate, startTime, endTime);
 //            System.out.println("✅ Download completed");

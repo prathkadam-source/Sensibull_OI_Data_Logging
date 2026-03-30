@@ -1798,6 +1798,54 @@ public class StrategyStoredProcedureCaller {
                 + tradeDate + " " + candleTime + " | ");
 
     }
+    public void sp_ST_7_B_Sell_15Min_Cndt_4_B_Verify_Green_Histogram(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_7_B_Sell_15Min_Cndt_4_B_Verify_Green_Histogram at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_ST_7_B_Sell_15Min_Cndt_4_B_Verify_Green_Histogram(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_7_B_Sell_15Min_Cndt_4_B_Verify_Green_Histogram | "
+                + tradeDate + " " + candleTime + " | ");
+
+    }
+    public void sp_ST_7_B_Sell_15Min_Cndt_4_C_Update_HH_after_Setup_Breakout(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_7_B_Sell_15Min_Cndt_4_C_Set_HH_aftr_Setup_Brakout at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_ST_7_B_Sell_15Min_Cndt_4_C_Set_HH_aftr_Setup_Brakout(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_7_B_Sell_15Min_Cndt_4_C_Set_HH_aftr_Setup_Brakout | "
+                + tradeDate + " " + candleTime + " | ");
+
+    }
     public void sp_ST_7_B_Sell_15Min_Cndt_5_MACD_Rollover(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
 
         ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
@@ -1946,8 +1994,8 @@ public class StrategyStoredProcedureCaller {
 //                        // Note : If candleTime is 9:30 then we have to operate on 9:15 15min candle data
 //                        // Run all logic on actual 15m candle
                         sp_15m_update_sma_12_for_slot(conn, tradeDate, candle15mTime);
-                        sp_15m_update_supertrend_hybrid_safe(conn, tradeDate, candle15mTime);
-                        sp_15m_execute_all_FVGs_stored_procedure(conn, tradeDate, candle15mTime);
+//                        sp_15m_update_supertrend_hybrid_safe(conn, tradeDate, candle15mTime);
+//                        sp_15m_execute_all_FVGs_stored_procedure(conn, tradeDate, candle15mTime);
 
                         // ✅ commit before MACD
                         conn.commit();
@@ -1964,17 +2012,19 @@ public class StrategyStoredProcedureCaller {
 
                     // <editor-fold desc="15 min strategies sps">
 
-//                    sp_ST_7_B_Sell_15Min_Cndt_1A_2A_Failing_Of_LL_Structure(conn, tradeDate, candle15mTime,"condition_1");
-//                    sp_ST_7_B_Sell_15Min_Cndt_3A_4A_Failing_Of_HH_Structure(conn, tradeDate, candle15mTime,"condition_3,condition_4,condition_5");
-//                    sp_ST_7_B_Sell_15Min_Cndt_6A_Failing_Of_MACD_Rollover(conn, tradeDate, candle15mTime,"condition_6");
-//
-//                    sp_ST_7_B_Sell_15Min_Cndt_1_Find_Lowest_Low(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_2_Price_Closed_Above_LH(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_3_Higher_High_Formed(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_4_Price_Closed_Below_LL(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_5_MACD_Rollover(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_6_Entry_Price_Closed_Below_LL(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_6_B_Update_Stop_Loss_Price(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_1A_2A_Failing_Of_LL_Structure(conn, tradeDate, candle15mTime,"condition_1");
+                    sp_ST_7_B_Sell_15Min_Cndt_3A_4A_Failing_Of_HH_Structure(conn, tradeDate, candle15mTime,"condition_3,condition_4,condition_5");
+                    sp_ST_7_B_Sell_15Min_Cndt_6A_Failing_Of_MACD_Rollover(conn, tradeDate, candle15mTime,"condition_6");
+
+                    sp_ST_7_B_Sell_15Min_Cndt_1_Find_Lowest_Low(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_2_Price_Closed_Above_LH(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_3_Higher_High_Formed(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_4_Price_Closed_Below_LL(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_4_B_Verify_Green_Histogram(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_4_C_Update_HH_after_Setup_Breakout(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_5_MACD_Rollover(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_6_Entry_Price_Closed_Below_LL(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_6_B_Update_Stop_Loss_Price(conn, tradeDate, candle15mTime);
 
                     // </editor-fold>
 

@@ -123,20 +123,22 @@ public class DB_Test_Case extends BaseTest {
 
 
             // Update data for back dates
-            LocalDate startDate = LocalDate.of(2026, 2, 16);
-            LocalDate endDate   = LocalDate.of(2026, 2, 26);
-//            LocalDate startDate = LocalDate.of(2025, 12, 1);
-//            LocalDate endDate   = LocalDate.of(2025, 12, 31);
-            // Step 1: Fix previous trade date mapping
-            PreviousTradeDateInitializer.verifyAndFixRange(dataSource, startDate, endDate);
-
-            // Step 2: RESET INDICATORS (🔥 IMPORTANT)
-            // 5 MIN TABLE, 15 MIN TABLE
-//            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M5.getTable());
-            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M15.getTable());
-
-            // Step 3: BACKFILL
-            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
+//            LocalDate startDate = LocalDate.of(2026, 1, 1);
+//            LocalDate endDate   = LocalDate.of(2026, 3, 27);
+////            LocalDate startDate = LocalDate.of(2026, 3, 26);
+////            LocalDate endDate   = LocalDate.of(2026, 3, 27);
+////            LocalDate startDate = LocalDate.of(2025, 12, 1);
+////            LocalDate endDate   = LocalDate.of(2025, 12, 31);
+//            // Step 1: Fix previous trade date mapping
+//            PreviousTradeDateInitializer.verifyAndFixRange(dataSource, startDate, endDate);
+//
+//            // Step 2: RESET INDICATORS (🔥 IMPORTANT)
+//            // 5 MIN TABLE, 15 MIN TABLE
+////            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M5.getTable());
+//            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M15.getTable());
+//
+//            // Step 3: BACKFILL
+//            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
 
 
 //            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-19T12:30:00");
@@ -154,7 +156,7 @@ public class DB_Test_Case extends BaseTest {
 
 
 //            CandleWebSocketClient client = new CandleWebSocketClient(inserter, updator, strategyCaller);
-            CandleWebSocketClient client = new CandleWebSocketClient(inserter, strategyCaller);
+             CandleWebSocketClient client = new CandleWebSocketClient(inserter, strategyCaller);
 //            CandleWebSocketClient client = new CandleWebSocketClient(inserter);
             client.connect();
             Thread.currentThread().join();

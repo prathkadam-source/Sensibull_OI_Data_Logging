@@ -38,31 +38,31 @@ public class StrategyStoredProcedureCaller {
     private boolean is15MinExecutionTime(Time candleTime) {
         LocalTime t = candleTime.toLocalTime();
 
-        return t.equals(LocalTime.of(9, 30))  ||
-                t.equals(LocalTime.of(9, 45))  ||
-                t.equals(LocalTime.of(10, 0))  ||
-                t.equals(LocalTime.of(10, 15)) ||
-                t.equals(LocalTime.of(10, 30)) ||
-                t.equals(LocalTime.of(10, 45)) ||
-                t.equals(LocalTime.of(11, 0))  ||
-                t.equals(LocalTime.of(11, 15)) ||
-                t.equals(LocalTime.of(11, 30)) ||
-                t.equals(LocalTime.of(11, 45)) ||
-                t.equals(LocalTime.of(12, 0))  ||
-                t.equals(LocalTime.of(12, 15)) ||
-                t.equals(LocalTime.of(12, 30)) ||
-                t.equals(LocalTime.of(12, 45)) ||
-                t.equals(LocalTime.of(13, 0))  ||
-                t.equals(LocalTime.of(13, 15)) ||
-                t.equals(LocalTime.of(13, 30)) ||
-                t.equals(LocalTime.of(13, 45)) ||
-                t.equals(LocalTime.of(14, 0))  ||
-                t.equals(LocalTime.of(14, 15)) ||
-                t.equals(LocalTime.of(14, 30)) ||
-                t.equals(LocalTime.of(14, 45)) ||
-                t.equals(LocalTime.of(15, 0))  ||
-                t.equals(LocalTime.of(15, 15))||
-                t.equals(LocalTime.of(15, 30));
+        return t.equals(LocalTime.of(9, 25))  ||
+                t.equals(LocalTime.of(9, 40))  ||
+                t.equals(LocalTime.of(9, 55))  ||
+                t.equals(LocalTime.of(10, 10)) ||
+                t.equals(LocalTime.of(10, 25)) ||
+                t.equals(LocalTime.of(10, 40)) ||
+                t.equals(LocalTime.of(10, 55)) ||
+                t.equals(LocalTime.of(11, 10)) ||
+                t.equals(LocalTime.of(11, 25)) ||
+                t.equals(LocalTime.of(11, 40)) ||
+                t.equals(LocalTime.of(11, 55)) ||
+                t.equals(LocalTime.of(12, 10)) ||
+                t.equals(LocalTime.of(12, 25)) ||
+                t.equals(LocalTime.of(12, 40)) ||
+                t.equals(LocalTime.of(12, 55)) ||
+                t.equals(LocalTime.of(13, 10)) ||
+                t.equals(LocalTime.of(13, 25)) ||
+                t.equals(LocalTime.of(13, 40)) ||
+                t.equals(LocalTime.of(13, 55)) ||
+                t.equals(LocalTime.of(14, 10)) ||
+                t.equals(LocalTime.of(14, 25)) ||
+                t.equals(LocalTime.of(14, 40)) ||
+                t.equals(LocalTime.of(14, 55)) ||
+                t.equals(LocalTime.of(15, 10)) ||
+                t.equals(LocalTime.of(15, 25));
     }
 
     // <editor-fold desc="master_candle 5 Min candle">
@@ -1975,10 +1975,11 @@ public class StrategyStoredProcedureCaller {
 
                     Time executionTime = candleTime;
 
-                    Time candle15mTime = Time.valueOf(candleTime.toLocalTime().minusMinutes(15));
+                    Time candle15mTime = Time.valueOf(candleTime.toLocalTime().minusMinutes(10));
 
-                    System.out.println("⏱️ 15-min execution time → " + candleTime +
-                            " Updating 15-Min candle of time slot : " + candleTime.toLocalTime().minusMinutes(15));
+                    ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+                    System.out.println("⏱️ 15-min execution time → " + ts +
+                            " Updating 15-Min candle of time slot : " + candle15mTime);
 
 //                    if (candleTime.toLocalTime().equals(LocalTime.of(15, 30))) {
 //                        System.out.println("⏱️ Special handling for 15:30 candle");

@@ -1918,6 +1918,30 @@ public class StrategyStoredProcedureCaller {
                 + tradeDate + " " + candleTime + " | ");
 
     }
+    public void sp_ST_7_B_Sell_15Min_Cndt_6_C_calculate_trade_risk_with_charges(Connection conn, Date tradeDate, Time candleTime) throws SQLException {
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + "➡ Start sp_wrapper_ST_7_B_Sell_15Min_Cndt_6_C_get_sell_trade_risk_amunt at " + tradeDate + " " + candleTime);
+
+        String sql = "CALL sp_wrapper_ST_7_B_Sell_15Min_Cndt_6_C_get_sell_trade_risk_amunt(?, ?)";
+
+        try (CallableStatement cs =
+                     conn.prepareCall(sql)) {
+
+            cs.setDate(1, tradeDate);
+            cs.setTime(2, candleTime);
+
+            cs.execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("TimeStamp [:" + ts + "] " + " End ✅ sp_wrapper_ST_7_B_Sell_15Min_Cndt_6_C_get_sell_trade_risk_amunt | "
+                + tradeDate + " " + candleTime + " | ");
+
+    }
 
     // </editor-fold>
 
@@ -2026,6 +2050,7 @@ public class StrategyStoredProcedureCaller {
                     sp_ST_7_B_Sell_15Min_Cndt_5_MACD_Rollover(conn, tradeDate, candle15mTime);
                     sp_ST_7_B_Sell_15Min_Cndt_6_Entry_Price_Closed_Below_LL(conn, tradeDate, candle15mTime);
                     sp_ST_7_B_Sell_15Min_Cndt_6_B_Update_Stop_Loss_Price(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_6_C_calculate_trade_risk_with_charges(conn, tradeDate, candle15mTime);
 
                     // </editor-fold>
 

@@ -1,4 +1,3 @@
-
 package qa.database;
 
 import javax.sql.DataSource;
@@ -29,6 +28,9 @@ public class PreviousTradeDateInitializer {
                         "FROM master_candle " +
                         "WHERE trade_date < ?";
 
+        String checkExistsQuery =
+                "SELECT 1 FROM previous_trade_date_table WHERE trade_date = ?";
+
         String insertSql =
                 "INSERT INTO previous_trade_date_table(trade_date, previous_trade_date) " +
                         "VALUES (?, ?) " +
@@ -37,6 +39,7 @@ public class PreviousTradeDateInitializer {
         try (
                 Connection conn = dataSource.getConnection();
                 PreparedStatement psPrev = conn.prepareStatement(prevDateQuery);
+                PreparedStatement psCheck = conn.prepareStatement(checkExistsQuery);
                 PreparedStatement insert = conn.prepareStatement(insertSql)
         ) {
 
@@ -47,7 +50,23 @@ public class PreviousTradeDateInitializer {
 
                 Date currentSqlDate = Date.valueOf(current);
 
-                // 🔹 Fetch previous trading date ONLY from master_candle
+                // -----------------------------------
+                // ✅ STEP 1: Skip if already exists
+                // -----------------------------------
+                psCheck.setDate(1, currentSqlDate);
+                ResultSet rsCheck = psCheck.executeQuery();
+
+                if (rsCheck.next()) {
+                    System.out.println(
+                            "ℹ Already exists → Skipping " + current
+                    );
+                    current = current.plusDays(1);
+                    continue;
+                }
+
+                // -----------------------------------
+                // ✅ STEP 2: Fetch from master_candle
+                // -----------------------------------
                 psPrev.setDate(1, currentSqlDate);
                 ResultSet rsPrev = psPrev.executeQuery();
 
@@ -61,10 +80,10 @@ public class PreviousTradeDateInitializer {
 
                 if (prevDateSql == null) {
 
-                    // ✅ Only happens if NO historical data exists at all
+                    // 🔴 No historical data exists at all
                     System.out.println(
                             "⚠ Skipping " + current +
-                                    " → No historical data available in master_candle (fresh system)"
+                                    " → No historical data in master_candle (system not initialized)"
                     );
 
                     current = current.plusDays(1);
@@ -73,6 +92,9 @@ public class PreviousTradeDateInitializer {
 
                 LocalDate prevDate = prevDateSql.toLocalDate();
 
+                // -----------------------------------
+                // ✅ STEP 3: Insert mapping
+                // -----------------------------------
                 insert.setDate(1, currentSqlDate);
                 insert.setDate(2, prevDateSql);
 
@@ -80,8 +102,8 @@ public class PreviousTradeDateInitializer {
 
                 if (rows > 0) {
                     System.out.println(
-                            "✅ Trading date : " + current +
-                                    " → Previous date : " + prevDate
+                            "✅ Inserted → " + current +
+                                    " → Previous: " + prevDate
                     );
                     inserted++;
                 }
@@ -92,8 +114,7 @@ public class PreviousTradeDateInitializer {
             if (inserted == 0) {
                 System.out.println(
                         "ℹ No new mappings created for range "
-                                + startDate + " → " + endDate +
-                                " (already exists or skipped)"
+                                + startDate + " → " + endDate
                 );
             }
 
@@ -107,7 +128,6 @@ public class PreviousTradeDateInitializer {
         }
     }
 }
-
 
 
 

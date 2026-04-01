@@ -19,9 +19,9 @@ import static qa.database.database_fuctions.dataSource;
 
 public class MasterCandleRepository {
 
-    private String resolveTable(String tableName) {
+    public static String resolveTable(String tableName) {
         return switch (tableName) {
-            case "master_candle", "master_candle_15m" -> tableName;
+            case "master_candle", "master_candle_15m" , "master_candle_1h" -> tableName;
             default -> throw new IllegalArgumentException("Invalid table: " + tableName);
         };
     }

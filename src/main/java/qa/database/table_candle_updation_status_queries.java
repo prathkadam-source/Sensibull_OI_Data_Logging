@@ -392,7 +392,7 @@ public class table_candle_updation_status_queries {
 
             // 🔥 HARD RESET: delete today's strategy_1_sell_trades partition table
             // TODO create new class file for strategy_1_sell_trades table queries
-            inserter.delete_Strategy_1_sell_trades_Partition_Date(tradeDate);
+//            inserter.delete_Strategy_1_sell_trades_Partition_Date(tradeDate);
 
             // 1️⃣ Create partitions
             DailyPartitionInitializer.createPartitionsForDate(

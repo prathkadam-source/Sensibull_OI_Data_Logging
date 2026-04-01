@@ -64,14 +64,14 @@ public class DB_Test_Case extends BaseTest {
             DataSource dataSource = database_fuctions.getDataSource();
             System.out.println("Database connection pool initialized");
 
-            // pre-conditions -1
+            // pre-condition 1
+            PreviousTradeDateInitializer.verifyAndFix(dataSource);
+//            System.out.println("Previous Trade Date Initialization completed");
+
+            // pre-conditions -2
             // 🔥 CREATE DAILY PARTITIONS (SAFE TO CALL EVERY START)
             DailyPartitionInitializer.createTodayPartitions(dataSource);
             System.out.println("Daily partitions verified/created");
-
-            // pre-condition -2
-            PreviousTradeDateInitializer.verifyAndFix(dataSource);
-//            System.out.println("Previous Trade Date Initialization completed");
 
             StrategyStoredProcedureCaller strategyCaller = new StrategyStoredProcedureCaller(dataSource);
             System.out.println("StrategyStoredProcedureCaller initialized");
@@ -123,8 +123,8 @@ public class DB_Test_Case extends BaseTest {
 
 
             // Update data for back dates
-            LocalDate startDate = LocalDate.of(2026, 3, 30);
-            LocalDate endDate   = LocalDate.of(2026, 3, 30);
+            LocalDate startDate = LocalDate.of(2026, 4, 1);
+            LocalDate endDate   = LocalDate.of(2026, 4, 1);
 //            LocalDate startDate = LocalDate.of(2026, 3, 26);
 //            LocalDate endDate   = LocalDate.of(2026, 3, 27);
 //            LocalDate startDate = LocalDate.of(2025, 12, 1);
@@ -135,7 +135,8 @@ public class DB_Test_Case extends BaseTest {
             // Step 2: RESET INDICATORS (🔥 IMPORTANT)
             // 5 MIN TABLE, 15 MIN TABLE
 //            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M5.getTable());
-            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M15.getTable());
+//            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M15.getTable());
+            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.H1.getTable());
 
             // Step 3: BACKFILL
             seeder.backfillDataAndRecomputeIndicators(startDate, endDate);

@@ -76,6 +76,14 @@ public class DailyPartitionInitializer {
 
         createPartitionIfNotExists(
                 dataSource,
+                "master_candle_1h",
+                "master_candle_1h_" + suffix,
+                date,
+                nextDay
+        );
+
+        createPartitionIfNotExists(
+                dataSource,
                 "candle_updation_status",
                 "candle_updation_status_" + suffix,
                 date,

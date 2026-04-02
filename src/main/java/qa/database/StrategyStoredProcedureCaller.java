@@ -2200,8 +2200,8 @@ public class StrategyStoredProcedureCaller {
 //                        // Note : If candleTime is 9:30 then we have to operate on 9:15 15min candle data
 //                        // Run all logic on actual 15m candle
                         sp_15m_update_sma_12_for_slot(conn, tradeDate, candle15mTime);
-//                        sp_15m_update_supertrend_hybrid_safe(conn, tradeDate, candle15mTime);
-//                        sp_15m_execute_all_FVGs_stored_procedure(conn, tradeDate, candle15mTime);
+                        sp_15m_update_supertrend_hybrid_safe(conn, tradeDate, candle15mTime);
+                        sp_15m_execute_all_FVGs_stored_procedure(conn, tradeDate, candle15mTime);
 
                         // ✅ commit before MACD
                         conn.commit();
@@ -2218,23 +2218,23 @@ public class StrategyStoredProcedureCaller {
 
                     // <editor-fold desc="15 min strategies sps">
 
-//                    sp_ST_7_B_Sell_15Min_Cndt_1A_2A_Failing_Of_LL_Structure(conn, tradeDate, candle15mTime,"condition_1");
-//                    sp_ST_7_B_Sell_15Min_Cndt_3A_4A_Failing_Of_HH_Structure(conn, tradeDate, candle15mTime,"condition_3,condition_4,condition_5");
-//                    sp_ST_7_B_Sell_15Min_Cndt_6A_Failing_Of_MACD_Rollover(conn, tradeDate, candle15mTime,"condition_6");
-//
-//                    sp_ST_7_B_Sell_15Min_Cndt_1_Find_Lowest_Low(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_2_Price_Closed_Above_LH(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_3_Higher_High_Formed(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_4_Price_Closed_Below_LL(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_4_B_Verify_Green_Histogram(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_4_C_Update_HH_after_Setup_Breakout(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_5_MACD_Rollover(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_6_Entry_Price_Closed_Below_LL(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_6_B_Update_Stop_Loss_Price(conn, tradeDate, candle15mTime);
-//                    sp_ST_7_B_Sell_15Min_Cndt_6_C_calculate_trade_risk_with_charges(conn, tradeDate, candle15mTime);
-//
-//                    // (Higher time frame) 1 Hour histogram details updation for triggered alert stocks
-//                    sp_ST_7_B_Sell_1h_Cndt_6_D_update_prev_1hour_details(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_1A_2A_Failing_Of_LL_Structure(conn, tradeDate, candle15mTime,"condition_1");
+                    sp_ST_7_B_Sell_15Min_Cndt_3A_4A_Failing_Of_HH_Structure(conn, tradeDate, candle15mTime,"condition_3,condition_4,condition_5");
+                    sp_ST_7_B_Sell_15Min_Cndt_6A_Failing_Of_MACD_Rollover(conn, tradeDate, candle15mTime,"condition_6");
+
+                    sp_ST_7_B_Sell_15Min_Cndt_1_Find_Lowest_Low(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_2_Price_Closed_Above_LH(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_3_Higher_High_Formed(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_4_Price_Closed_Below_LL(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_4_B_Verify_Green_Histogram(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_4_C_Update_HH_after_Setup_Breakout(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_5_MACD_Rollover(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_6_Entry_Price_Closed_Below_LL(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_6_B_Update_Stop_Loss_Price(conn, tradeDate, candle15mTime);
+                    sp_ST_7_B_Sell_15Min_Cndt_6_C_calculate_trade_risk_with_charges(conn, tradeDate, candle15mTime);
+
+                    // (Higher time frame) 1 Hour histogram details updation for triggered alert stocks
+                    sp_ST_7_B_Sell_1h_Cndt_6_D_update_prev_1hour_details(conn, tradeDate, candle15mTime);
 
                     // </editor-fold>
 
@@ -2253,37 +2253,38 @@ public class StrategyStoredProcedureCaller {
 
                 if (is1HourExecutionTime(candleTime)) {
 
-//                    Time executionTime = candleTime;
-//                    Time candle1hTime = null;
-//
-//                    // to handle special case for 1 hour time frame , as last candle is of only 15 min
-//                    if (candleTime.toLocalTime().equals(LocalTime.of(15, 25))) {
-//                        candle1hTime = Time.valueOf(LocalTime.of(15, 15));
-//                    } else {
-//                        candle1hTime = Time.valueOf(candleTime.toLocalTime().minusMinutes(55));
-//                    }
-//
-//                    ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-//                    System.out.println("⏱️ 1-Hour execution time → " + ts +
-//                            " Updating 1-Hour candle of time slot : " + candle1hTime);
+                    Time executionTime = candleTime;
+                    Time candle1hTime = null;
 
-                    // <editor-fold desc="1 Hour common sps">
+                    // to handle special case for 1 hour time frame , as last candle is of only 15 min
+                    if (candleTime.toLocalTime().equals(LocalTime.of(15, 25))) {
+                        candle1hTime = Time.valueOf(LocalTime.of(15, 15));
+                    } else {
+                        candle1hTime = Time.valueOf(candleTime.toLocalTime().minusMinutes(55));
+                    }
+
+                    ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+                    System.out.println("⏱️ 1-Hour execution time → " + ts +
+                            " Updating 1-Hour candle of time slot : " + candle1hTime);
+
+                    //<editor-fold desc="1 Hour common sps">
 //                        sp_insert_1h_candle_from_5m(conn, tradeDate, executionTime);
-//
-//                        sp_1h_update_sma_12_for_slot(conn, tradeDate, candle1hTime);
 
-                    // ✅ commit before MACD
-//                        conn.commit();
-//
-//                        macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candle1hTime, CandleTableConstants.CandleTable.H1.getTable());
-//
-//                        sp_1h_update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candle1hTime);
-//                        sp_1h_update_sma_12_of_histogram_for_slot(conn, tradeDate, candle1hTime);
-//
+                        sp_1h_update_sma_12_for_slot(conn, tradeDate, candle1hTime);
+
+//                     ✅ commit before MACD
+                        conn.commit();
+
+                        macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candle1hTime, CandleTableConstants.CandleTable.H1.getTable());
+
+                        sp_1h_update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candle1hTime);
+                        sp_1h_update_sma_12_of_histogram_for_slot(conn, tradeDate, candle1hTime);
+
+                        // not need now hence keep it commented
 //                        sp_1h_compute_histo_rg_combo_Curr_lowest_n_prev_highest_value(conn, tradeDate, candle1hTime);
 //                        sp_1h_compute_histo_gr_combo_Curr_highest_n_prev_lowest_value(conn, tradeDate, candle1hTime);
 
-//                        conn.commit();
+                        conn.commit();
                     // </editor-fold>
 
                 }

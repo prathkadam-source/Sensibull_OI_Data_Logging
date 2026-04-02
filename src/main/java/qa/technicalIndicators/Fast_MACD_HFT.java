@@ -1,5 +1,6 @@
 package qa.technicalIndicators;
 
+import qa.database.CandleTableConstants;
 import qa.database.MasterCandleRepository;
 import qa.database.PreviousMacdValues;
 
@@ -29,6 +30,13 @@ public class Fast_MACD_HFT {
         String ts = LocalDateTime.now()
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
         System.out.println("TimeStamp [:" + ts + "] ➡ Start MACD Calculation at "+ tradeDate + " " + candleTime + " | Table=" + tableName);
+
+//        int minCandles;
+//        if (tableName.equals(CandleTableConstants.CandleTable.H1.getTable())) {
+//            minCandles = 80;   // 👈 ideal for 1H
+//        }else {
+//            minCandles = 200;  // keep existing behavior for 5m/15m
+//        }
 
         double fastMultiplier = 2.0 / (FAST + 1.0);
         double slowMultiplier = 2.0 / (SLOW + 1.0);

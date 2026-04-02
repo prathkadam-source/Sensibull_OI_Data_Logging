@@ -52,13 +52,13 @@ public class IndicatorResetService {
                         "highest_candle_date_from_curr_g_r_combo_to_prev_r_g_combo = NULL, " +
                         "highest_candle_time_from_curr_g_r_combo_to_prev_r_g_combo = NULL, " +
 
-                        "prev_lowest_value_from_curr_r_g_combo_to_prev_g_r_combo = NULL, " +
-                        "prev_lowest_candle_date_from_curr_r_g_combo_to_prev_g_r_combo = NULL, " +
-                        "prev_lowest_candle_time_from_curr_r_g_combo_to_prev_g_r_combo = NULL, " +
+                        "prev_lowest_value_from_curr_g_r_combo_to_prev_g_r_combo = NULL, " +
+                        "prev_lowest_candle_date_from_curr_g_r_combo_to_prev_g_r_combo = NULL, " +
+                        "prev_lowest_candle_time_from_curr_g_r_combo_to_prev_g_r_combo = NULL, " +
 
-                        "prev_highest_value_from_curr_g_r_combo_to_prev_r_g_combo = NULL, " +
-                        "prev_highest_candle_date_from_curr_g_r_combo_to_prev_r_g_combo = NULL, " +
-                        "prev_highest_candle_time_from_curr_g_r_combo_to_prev_r_g_combo = NULL, " +
+                        "prev_highest_value_from_curr_r_g_combo_to_prev_r_g_combo = NULL, " +
+                        "prev_highest_candle_date_from_curr_r_g_combo_to_prev_r_g_combo = NULL, " +
+                        "prev_highest_candle_time_from_curr_r_g_combo_to_prev_r_g_combo = NULL, " +
 
                         "prev_histogram = NULL, " +
                         "second_prev_histogram = NULL, " +

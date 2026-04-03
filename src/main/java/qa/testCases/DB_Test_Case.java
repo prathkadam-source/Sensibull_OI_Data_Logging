@@ -134,8 +134,8 @@ public class DB_Test_Case extends BaseTest {
             // Step 2: RESET INDICATORS (🔥 IMPORTANT)
             // 5 MIN TABLE, 15 MIN TABLE
 //            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M5.getTable());
-            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M15.getTable());
-            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.H1.getTable());
+//            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M15.getTable());
+//            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.H1.getTable());
 
             // Step 3: BACKFILL
             seeder.backfillDataAndRecomputeIndicators(startDate, endDate);

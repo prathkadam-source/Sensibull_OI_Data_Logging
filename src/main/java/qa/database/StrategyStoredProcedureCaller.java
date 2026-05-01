@@ -2195,25 +2195,25 @@ public class StrategyStoredProcedureCaller {
                         // Note : If candleTime is 9:30 then we have to build 9:15 15min candle data from
                                 //(09:15, 09:20, 09:25) 5 mins candle , hence keeping the time as same
                         // Build 15m candle
-//                        sp_insert_15m_candle_from_5m(conn, tradeDate, executionTime);
-//
-//                        // Note : If candleTime is 9:30 then we have to operate on 9:15 15min candle data
-//                        // Run all logic on actual 15m candle
-//                        sp_15m_update_sma_12_for_slot(conn, tradeDate, candle15mTime);
-//                        sp_15m_update_supertrend_hybrid_safe(conn, tradeDate, candle15mTime);
-//                        sp_15m_execute_all_FVGs_stored_procedure(conn, tradeDate, candle15mTime);
-
-                        // ✅ commit before MACD
-//                        conn.commit();
-
-//                        macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candle15mTime, CandleTableConstants.CandleTable.M15.getTable());
+                        sp_insert_15m_candle_from_5m(conn, tradeDate, executionTime);
 ////
-//                        sp_15m_update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candle15mTime);
-//                        sp_15m_update_sma_12_of_histogram_for_slot(conn, tradeDate, candle15mTime);
-//                        sp_15m_compute_histo_rg_combo_Curr_lowest_n_prev_highest_value(conn, tradeDate, candle15mTime);
-//                        sp_15m_compute_histo_gr_combo_Curr_highest_n_prev_lowest_value(conn, tradeDate, candle15mTime);
+////                        // Note : If candleTime is 9:30 then we have to operate on 9:15 15min candle data
+////                        // Run all logic on actual 15m candle
+                        sp_15m_update_sma_12_for_slot(conn, tradeDate, candle15mTime);
+////                        sp_15m_update_supertrend_hybrid_safe(conn, tradeDate, candle15mTime);
+////                        sp_15m_execute_all_FVGs_stored_procedure(conn, tradeDate, candle15mTime);
 //
-//                        conn.commit();
+//                        // ✅ commit before MACD
+                        conn.commit();
+
+                        macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candle15mTime, CandleTableConstants.CandleTable.M15.getTable());
+//
+                        sp_15m_update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candle15mTime);
+                        sp_15m_update_sma_12_of_histogram_for_slot(conn, tradeDate, candle15mTime);
+                        sp_15m_compute_histo_rg_combo_Curr_lowest_n_prev_highest_value(conn, tradeDate, candle15mTime);
+                        sp_15m_compute_histo_gr_combo_Curr_highest_n_prev_lowest_value(conn, tradeDate, candle15mTime);
+
+                        conn.commit();
                     // </editor-fold>
 
                     // <editor-fold desc="15 min strategies sps">
@@ -2268,23 +2268,23 @@ public class StrategyStoredProcedureCaller {
                             " Updating 1-Hour candle of time slot : " + candle1hTime);
 
                     //<editor-fold desc="1 Hour common sps">
-//                        sp_insert_1h_candle_from_5m(conn, tradeDate, executionTime);
+                        sp_insert_1h_candle_from_5m(conn, tradeDate, executionTime);
 
-//                        sp_1h_update_sma_12_for_slot(conn, tradeDate, candle1hTime);
+                        sp_1h_update_sma_12_for_slot(conn, tradeDate, candle1hTime);
 
 //                     ✅ commit before MACD
-//                        conn.commit();
+                        conn.commit();
 //
-//                        macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candle1hTime, CandleTableConstants.CandleTable.H1.getTable());
-//
-//                        sp_1h_update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candle1hTime);
-//                        sp_1h_update_sma_12_of_histogram_for_slot(conn, tradeDate, candle1hTime);
+                        macdIndicator.MacdCalculatorForHistogram(conn, tradeDate, candle1hTime, CandleTableConstants.CandleTable.H1.getTable());
+
+                        sp_1h_update_histogram_candle_color_and_crossover_slot(conn, tradeDate, candle1hTime);
+                        sp_1h_update_sma_12_of_histogram_for_slot(conn, tradeDate, candle1hTime);
 
                         // not need now hence keep it commented
 //                        sp_1h_compute_histo_rg_combo_Curr_lowest_n_prev_highest_value(conn, tradeDate, candle1hTime);
 //                        sp_1h_compute_histo_gr_combo_Curr_highest_n_prev_lowest_value(conn, tradeDate, candle1hTime);
 
-//                        conn.commit();
+                        conn.commit();
                     // </editor-fold>
 
                 }

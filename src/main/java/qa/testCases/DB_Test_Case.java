@@ -124,21 +124,21 @@ public class DB_Test_Case extends BaseTest {
             // Update data for back dates
 //            LocalDate startDate = LocalDate.of(2025, 10, 1);
 //            LocalDate endDate   = LocalDate.of(2025, 12, 31);
-            LocalDate startDate = LocalDate.of(2026, 1, 1);
-            LocalDate endDate   = LocalDate.of(2026, 4, 1);
-//            LocalDate startDate = LocalDate.of(2025, 12, 1);
-//            LocalDate endDate   = LocalDate.of(2025, 12, 31);
-            // Step 1: Fix previous trade date mapping
-            PreviousTradeDateInitializer.verifyAndFixRange(dataSource, startDate, endDate);
-
-            // Step 2: RESET INDICATORS (🔥 IMPORTANT)
-            // 5 MIN TABLE, 15 MIN TABLE
-//            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M5.getTable());
-//            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M15.getTable());
-//            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.H1.getTable());
-
-            // Step 3: BACKFILL
-            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
+//            LocalDate startDate = LocalDate.of(2026, 4, 2);
+//            LocalDate endDate   = LocalDate.of(2026, 4, 6);
+////            LocalDate startDate = LocalDate.of(2025, 12, 1);
+////            LocalDate endDate   = LocalDate.of(2025, 12, 31);
+//            // Step 1: Fix previous trade date mapping
+//            PreviousTradeDateInitializer.verifyAndFixRange(dataSource, startDate, endDate);
+//
+//            // Step 2: RESET INDICATORS (🔥 IMPORTANT)
+//            // 5 MIN TABLE, 15 MIN TABLE
+////            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M5.getTable());
+////            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.M15.getTable());
+////            IndicatorResetService.resetIndicators(dataSource,startDate,endDate,CandleTableConstants.CandleTable.H1.getTable());
+//
+//            // Step 3: BACKFILL
+//            seeder.backfillDataAndRecomputeIndicators(startDate, endDate);
 
 
 //            LocalDateTime testcurrentCandleSlot = LocalDateTime.parse("2026-01-19T12:30:00");
